@@ -117,7 +117,8 @@
           >
             <NuxtLinkLocale
               :to="item.path"
-              :class="item.class"
+              :class="[item.class, { 'router-link-active': isSectionActive(item.path) }]"
+              :aria-current="isSectionActive(item.path) ? 'page' : undefined"
             >
               {{ item.name }}
             </NuxtLinkLocale>
@@ -165,6 +166,16 @@ const mode = useColorMode()
 const contactVisible = ref(false)
 
 const store = layoutStore()
+
+const route = useRoute()
+const localePath = useLocalePath()
+
+function isSectionActive(path: string) {
+  const current = route.path.replace(/\/+$/, '') || '/'
+  const target = localePath(path).replace(/\/+$/, '') || '/'
+  if (path === '/') return current === target
+  return current === target || current.startsWith(`${target}/`)
+}
 
 const props = defineProps<{
   links?: { path: string, class?: string, name: string }[]
