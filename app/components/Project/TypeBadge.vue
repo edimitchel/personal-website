@@ -39,13 +39,13 @@ const typeConfig = computed(() => {
     case 'static':
       return {
         label: t('project.types.static'),
-        classes: 'bg-tone-100 text-tone-800 dark:bg-tone-900/30 dark:text-tone-300',
+        classes: 'bg-tone-300 text-tone-900',
         icon: 'i-heroicons-document'
       }
     default:
       return {
         label: props.type,
-        classes: 'bg-tone-100 text-tone-800 dark:bg-tone-900/30 dark:text-tone-300',
+        classes: 'bg-tone-300 text-tone-900',
         icon: 'i-heroicons-tag'
       }
   }
