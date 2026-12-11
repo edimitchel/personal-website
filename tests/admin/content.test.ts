@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import Database from 'better-sqlite3'
 import { mergeFrontmatter, splitFrontmatter } from '../../shared/admin/document'
 import { inspectHeading } from '../../shared/admin/heading'
 import { untranslatedParagraphs, type ProseBlock } from '../../shared/admin/paragraphs'
@@ -84,6 +87,19 @@ describe('paragraph delta', () => {
       { kind: 'paragraph', text: 'Already there' },
     ]
     expect(untranslatedParagraphs(current, other)).toEqual(['Nouveau paragraphe'])
+  })
+})
+
+describe('content draft migration', () => {
+  it('creates the status column before the unique index', () => {
+    const sql = readFileSync(resolve(process.cwd(), 'server/db/migrations/sqlite/0001_content_drafts.sql'), 'utf8')
+    const db = new Database(':memory:')
+    db.exec(sql)
+    const columns = db.prepare('PRAGMA table_info(content_drafts)').all() as { name: string }[]
+    expect(columns.map(column => column.name)).toContain('status')
+    const indexes = db.prepare('PRAGMA index_list(content_drafts)').all() as { name: string }[]
+    expect(indexes.map(index => index.name)).toContain('content_drafts_collection_path_status')
+    db.close()
   })
 })
 
