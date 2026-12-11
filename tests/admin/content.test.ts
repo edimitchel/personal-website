@@ -88,6 +88,17 @@ describe('paragraph delta', () => {
     ]
     expect(untranslatedParagraphs(current, other)).toEqual(['Nouveau paragraphe'])
   })
+
+  it('keeps a leading heading aligned when the other locale starts with prose', () => {
+    const current: ProseBlock[] = [
+      { kind: 'heading', text: 'Un' },
+      { kind: 'paragraph', text: 'Section' },
+    ]
+    const other: ProseBlock[] = [
+      { kind: 'paragraph', text: 'Intro' },
+    ]
+    expect(untranslatedParagraphs(current, other)).toEqual(['Section'])
+  })
 })
 
 describe('content draft migration', () => {

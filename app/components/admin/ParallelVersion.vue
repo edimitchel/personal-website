@@ -77,6 +77,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const toast = useToast()
 const suggestions = ref<Record<number, string>>({})
 const loadingIndex = ref(-1)
 const pending = ref<string[]>([])
@@ -151,7 +152,7 @@ async function suggest(index: number) {
     suggestions.value = { ...suggestions.value, [index]: result.suggestion }
   }
   catch {
-    suggestions.value = { ...suggestions.value, [index]: t('admin.translateUnavailable') }
+    toast.add({ title: t('admin.translateUnavailable'), color: 'error' })
   }
   finally {
     loadingIndex.value = -1

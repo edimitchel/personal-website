@@ -68,5 +68,5 @@ function sections(blocks: ProseBlock[]) {
     }
     groups[groups.length - 1]?.push(block.text)
   }
-  return groups.filter(group => group.length)
+  return groups
 }

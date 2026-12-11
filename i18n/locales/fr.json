@@ -269,7 +269,12 @@
     "reasons": {
       "refused-branch": "la branche cible est interdite",
       "missing-h1": "il manque le titre du document",
-    "missing-token": "le jeton GitHub est absent",
+      "missing-token": "le jeton GitHub est absent",
+      "draft-exists": "un brouillon existe déjà pour cette langue",
+      "translation-empty": "la traduction est revenue vide",
+      "translation-timeout": "la traduction a dépassé le délai",
+      "source": "ce document est déjà la source",
+      "not-found": "le document source est introuvable",
       "no-draft": "aucun brouillon à publier",
       "github-read-failed": "lecture GitHub impossible",
       "github-write-failed": "écriture GitHub impossible",

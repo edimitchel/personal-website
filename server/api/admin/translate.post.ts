@@ -1,15 +1,16 @@
 import { z } from 'zod'
 import { isContentCollection } from '~~/shared/admin/collections'
 import { isFileStem, pathForLocale, type ContentLocale } from '~~/shared/admin/locales'
-import { saveDraft } from '../../utils/content-drafts'
+import { parseDraftFrontmatter, readDraft, saveDraft } from '../../utils/content-drafts'
 import { getLocales } from '../../utils/content-locales'
-import { readRawContent } from '../../utils/content-source'
+import { readRawContent, writeContentMarkdown } from '../../utils/content-source'
 import { draftFromTranslation, translateMarkdown } from '../../utils/translation'
 
 const bodySchema = z.object({
   collection: z.string(),
   stem: z.string(),
   targetLocale: z.enum(['fr', 'en']),
+  overwrite: z.boolean().optional(),
 })
 
 export default defineEventHandler(async (event) => {
@@ -28,9 +29,17 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, statusMessage: 'source' })
   }
 
-  const raw = await readRawContent(source.path)
+  const sourceDraft = await readDraft(collection, source.path)
+  const raw = sourceDraft
+    ? writeContentMarkdown(parseDraftFrontmatter(sourceDraft.frontmatter), sourceDraft.body)
+    : await readRawContent(source.path)
   if (!raw) {
     throw createError({ statusCode: 404, statusMessage: 'not-found' })
+  }
+
+  const path = pathForLocale(collection, stem, targetLocale)
+  if (!parsed.data.overwrite && await readDraft(collection, path)) {
+    throw createError({ statusCode: 409, statusMessage: 'draft-exists' })
   }
 
   const translated = await translateMarkdown({
@@ -39,7 +48,6 @@ export default defineEventHandler(async (event) => {
     markdown: raw,
   })
   const draft = draftFromTranslation(raw, translated)
-  const path = pathForLocale(collection, stem, targetLocale)
   const saved = await saveDraft({
     collection,
     path,

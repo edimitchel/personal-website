@@ -59,7 +59,8 @@ const emit = defineEmits<{
   compare: [markdown: string | null]
 }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const toast = useToast()
 const comparing = ref(false)
 const translating = ref(false)
 const ready = computed(() => data.value?.translationReady !== false)
@@ -118,6 +119,13 @@ async function translate() {
     if (status === 'missing-token') {
       await refresh()
     }
+    const reasonKey = `admin.reasons.${status}`
+    toast.add({
+      title: status && te(reasonKey)
+        ? t('admin.publishBlocked', { reason: t(reasonKey) })
+        : t('admin.translateUnavailable'),
+      color: 'error',
+    })
   }
   finally {
     translating.value = false

@@ -23,17 +23,30 @@ Keep YAML keys, slugs, dates, URLs, component names, MDC blocks (::Component, sl
 Translate human-readable text only.
 Do not add or keep a _i18nSourceHash field.`
 
-export function translationSetup() {
-  const config = useRuntimeConfig()
-  const id = String(config.translation.provider || 'xai') as TranslationProviderId
+export function resolveTranslationSetup(config: {
+  provider?: string
+  baseURL?: string
+  model?: string
+  apiKey?: string
+}) {
+  const id = String(config.provider || 'xai') as TranslationProviderId
   const known = providers[id] ? id : 'xai'
   const preset = providers[known]
   return {
     id: known,
-    baseURL: String(config.translation.baseURL || preset.baseURL),
-    model: String(config.translation.model || preset.model),
-    apiKey: String(config.translation.apiKey || ''),
+    baseURL: String(config.baseURL || preset.baseURL),
+    model: String(config.model || preset.model),
+    apiKey: String(config.apiKey || ''),
   }
+}
+
+export function translationSetup() {
+  const config = useRuntimeConfig()
+  return resolveTranslationSetup(config.translation)
+}
+
+export function unwrapTranslation(text: string) {
+  return text.trim().replace(/^```(?:markdown|md)?\n/, '').replace(/\n```$/, '')
 }
 
 export async function translateMarkdown(input: {
@@ -46,7 +59,10 @@ export async function translateMarkdown(input: {
     throw createError({ statusCode: 409, statusMessage: 'missing-token' })
   }
 
-  const result = await $fetch<{ choices?: { message?: { content?: string } }[] }>(`${setup.baseURL}/chat/completions`, {
+  let result: { choices?: { message?: { content?: string } }[] }
+  try {
+    result = await $fetch<{ choices?: { message?: { content?: string } }[] }>(`${setup.baseURL}/chat/completions`, {
+    timeout: 60_000,
     method: 'POST',
     headers: {
       Authorization: `Bearer ${setup.apiKey}`,
@@ -63,12 +79,20 @@ export async function translateMarkdown(input: {
       ],
     },
   })
+  }
+  catch (error) {
+    const name = error instanceof Error ? error.name : ''
+    if (name === 'TimeoutError' || name === 'AbortError') {
+      throw createError({ statusCode: 504, statusMessage: 'translation-timeout' })
+    }
+    throw error
+  }
 
   const text = result.choices?.[0]?.message?.content?.trim() ?? ''
   if (!text) {
     throw createError({ statusCode: 502, statusMessage: 'translation-empty' })
   }
-  return text.replace(/^```(?:markdown|md)?\n/, '').replace(/\n```$/, '')
+  return unwrapTranslation(text)
 }
 
 export function draftFromTranslation(sourceMarkdown: string, translated: string) {
