@@ -1,0 +1,62 @@
+<template>
+  <div class="admin-doc">
+    <AdminDocumentTitle
+      v-if="!hasAbout"
+      v-model="documentTitle"
+      required
+    >
+      <UButton
+        v-if="!documentTitle.trim() && laterHeading"
+        class="self-start"
+        color="neutral"
+        variant="ghost"
+        size="xs"
+        :label="$t('admin.useHeading', { title: laterHeading })"
+        @click="documentTitle = laterHeading"
+      />
+      <UButton
+        v-else-if="!documentTitle.trim() && recordedTitle"
+        class="self-start"
+        color="neutral"
+        variant="ghost"
+        size="xs"
+        :label="$t('admin.useRecorded', { title: recordedTitle })"
+        @click="documentTitle = recordedTitle"
+      />
+    </AdminDocumentTitle>
+    <AdminFrontmatterForm
+      v-if="fields"
+      v-model="form"
+      v-model:extras="extras"
+      :fields="visibleFields"
+    />
+    <p
+      v-if="hasAbout && !documentTitle.trim()"
+      class="text-error text-[0.8125rem] leading-5"
+    >
+      {{ $t('admin.missingTitle') }}
+    </p>
+  </div>
+  <AdminContentEditor v-model="body" />
+</template>
+
+<script setup lang="ts">
+import type { ContentField } from '~~/shared/admin/collections'
+
+const props = defineProps<{
+  hasAbout: boolean
+  laterHeading: string
+  recordedTitle: string
+  fields?: ContentField[]
+}>()
+
+const visibleFields = computed(() => {
+  const hidden = new Set(props.hasAbout ? ['title', 'description'] : ['title'])
+  return (props.fields ?? []).filter(field => !hidden.has(field.key))
+})
+
+const documentTitle = defineModel<string>('title', { required: true })
+const body = defineModel<string>('body', { required: true })
+const form = defineModel<Record<string, unknown>>('form', { required: true })
+const extras = defineModel<string>('extras', { required: true })
+</script>

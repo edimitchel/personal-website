@@ -106,6 +106,8 @@
   },
   "admin": {
     "title": "Admin",
+    "siteName": "Michel Edighoffer",
+    "brand": "Admin of {site}",
     "backToSite": "View the site",
     "auth": {
       "signIn": "Sign in",
@@ -197,10 +199,19 @@
       "unstamped": "not marked"
     },
     "viewEdit": "Edit",
+    "layoutSimple": "Simple",
+    "layoutDouble": "Two languages",
+    "layoutQuad": "Four panes",
+    "suggestRight": "Suggest a translation to the right",
+    "suggestionApplied": "Suggestion placed in the editor on the right. It is not saved yet.",
     "viewSplit": "Side by side",
     "locales": {
       "fr": "Français",
       "en": "English"
+    },
+    "localeMissing": {
+      "fr": "French version missing",
+      "en": "English version missing"
     },
     "toolbar": {
       "undo": "Undo",
@@ -245,6 +256,10 @@
     "details": "Details",
     "detailsCount": "Details ({count})",
     "addItem": "Add",
+    "chooseFile": "Choose a file",
+    "uploading": "Uploading…",
+    "uploadError": "The image could not be uploaded.",
+    "clearFile": "Remove the file",
     "unsaved": "Unsaved changes",
     "footerDraft": "Local draft, not published yet",
     "footerClean": "Nothing to save",

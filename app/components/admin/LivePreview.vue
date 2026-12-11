@@ -44,14 +44,26 @@ import { transformProject } from '~/utils/transformProject'
 const props = defineProps<{
   source: string
   bare?: boolean
+  doc?: Record<string, unknown>
 }>()
 
-const rendered = ref(props.source)
+function withDocument(source: string) {
+  const doc = props.doc
+  if (!doc) {
+    return source
+  }
+  return source.replace(/\{\{\s*\$doc\.([A-Za-z0-9_]+)\s*\}\}/g, (match, key: string) => {
+    const value = doc[key]
+    return value == null || value === '' ? match : String(value)
+  })
+}
+
+const rendered = ref(withDocument(props.source))
 const update = useDebounceFn((value: string) => {
-  rendered.value = value
+  rendered.value = withDocument(value)
 }, 120)
 
-watch(() => props.source, value => update(value))
+watch(() => [props.source, props.doc] as const, ([value]) => update(value))
 
 const components: Record<string, Component> = {
   About,

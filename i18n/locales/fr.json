@@ -106,6 +106,8 @@
   },
   "admin": {
     "title": "Administration",
+    "siteName": "Michel Edighoffer",
+    "brand": "Administration de {site}",
     "backToSite": "Voir le site",
     "auth": {
       "signIn": "Connexion",
@@ -197,10 +199,19 @@
       "unstamped": "non marquée"
     },
     "viewEdit": "Édition",
+    "layoutSimple": "Simple",
+    "layoutDouble": "Deux langues",
+    "layoutQuad": "Quatre vues",
+    "suggestRight": "Suggérer la traduction vers la droite",
+    "suggestionApplied": "Suggestion placée dans l'éditeur de droite. Elle n'est pas encore enregistrée.",
     "viewSplit": "Côte à côte",
     "locales": {
       "fr": "Français",
       "en": "English"
+    },
+    "localeMissing": {
+      "fr": "Version française manquante",
+      "en": "Version anglaise manquante"
     },
     "toolbar": {
       "undo": "Annuler",
@@ -245,6 +256,10 @@
     "details": "Détails",
     "detailsCount": "Détails ({count})",
     "addItem": "Ajouter",
+    "chooseFile": "Choisir un fichier",
+    "uploading": "Envoi…",
+    "uploadError": "L'image n'a pas pu être envoyée.",
+    "clearFile": "Retirer le fichier",
     "unsaved": "Modifications non enregistrées",
     "footerDraft": "Brouillon local, pas encore publié",
     "footerClean": "Rien à enregistrer",

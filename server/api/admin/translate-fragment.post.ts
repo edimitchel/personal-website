@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { translateMarkdown } from '../../utils/translation'
 
 const bodySchema = z.object({
-  text: z.string().min(1).max(8_000),
+  text: z.string().min(1).max(24_000),
   sourceLocale: z.enum(['fr', 'en']),
   targetLocale: z.enum(['fr', 'en']),
 })

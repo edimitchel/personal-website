@@ -1,7 +1,6 @@
 import { isContentCollection } from '~~/shared/admin/collections'
-import { titleFromFrontmatter } from '~~/shared/admin/document'
-import { fileStemFromPath, isFileStem } from '~~/shared/admin/locales'
-import { getLocales } from '../../utils/content-locales'
+import { displayTitle, illustrationFromFrontmatter } from '~~/shared/admin/document'
+import { groupByLocale } from '~~/shared/admin/locales'
 import { listDrafts, parseDraftFrontmatter } from '../../utils/content-drafts'
 import { listPublishedPaths, readPublished } from '../../utils/content-source'
 import { publishState } from '../../utils/github-publish'
@@ -18,48 +17,45 @@ export default defineEventHandler(async (event) => {
   ])
   const draftByPath = new Map(drafts.map(draft => [draft.path, draft]))
   const paths = [...new Set([...published, ...drafts.map(draft => draft.path)])].sort()
-  const localeCache = new Map<string, { locale: string, state: string }[]>()
 
-  const entries = await Promise.all(paths.map(async (path) => {
+  const versions = await Promise.all(paths.map(async (path) => {
     const draft = draftByPath.get(path)
-    const fallback = path.split('/').at(-1) ?? path
-    let title: string
+    let frontmatter: Record<string, unknown> = {}
+    let body = ''
     if (draft) {
       try {
-        title = titleFromFrontmatter(parseDraftFrontmatter(draft.frontmatter), path)
+        frontmatter = parseDraftFrontmatter(draft.frontmatter)
       }
       catch {
-        title = fallback
+        frontmatter = {}
       }
+      body = draft.body
     }
     else {
       const document = await readPublished(path)
-      title = titleFromFrontmatter(document?.frontmatter ?? {}, path)
+      frontmatter = document?.frontmatter ?? {}
+      body = document?.body ?? ''
     }
-    const stem = fileStemFromPath(collection, path)
-    let locales: { locale: string, state: string }[] = []
-    if (isFileStem(stem)) {
-      if (!localeCache.has(stem)) {
-        const info = await getLocales(collection, stem)
-        localeCache.set(stem, info.locales.map(locale => ({
-          locale: locale.locale,
-          state: locale.state,
-        })))
-      }
-      locales = localeCache.get(stem) ?? []
+    const title = displayTitle(frontmatter, path, body)
+    let image = illustrationFromFrontmatter(frontmatter)
+    if (!image && draft) {
+      const document = await readPublished(path)
+      image = illustrationFromFrontmatter(document?.frontmatter ?? {})
     }
+    const description = typeof frontmatter.description === 'string' ? frontmatter.description.trim() : ''
     return {
       path,
       title,
+      description,
+      image,
       hasDraft: Boolean(draft),
       hasPublished: published.includes(path),
-      locales,
     }
   }))
 
   return {
     collection,
-    entries,
+    entries: groupByLocale(collection, versions),
     publish: publishState(),
   }
 })

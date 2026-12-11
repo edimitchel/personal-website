@@ -1,5 +1,5 @@
 <template>
-  <UDashboardPanel :ui="{ root: 'min-h-0 flex-1', body: 'min-h-0 gap-0 overflow-y-auto p-0 sm:gap-0 sm:p-0 xl:overflow-hidden' }">
+  <UDashboardPanel :ui="{ root: 'min-h-0 flex-1', body: 'min-h-0 flex-1 gap-0 overflow-hidden p-0 sm:gap-0 sm:p-0' }">
     <template #header>
       <UDashboardNavbar
         :toggle="false"
@@ -14,20 +14,20 @@
         <template #right>
           <div class="admin-segment">
             <UTooltip
-              v-for="item in viewModes"
+              v-for="item in layoutModes"
               :key="item.id"
               :text="item.label"
             >
               <UButton
                 color="neutral"
                 size="sm"
-                :variant="viewMode === item.id ? 'soft' : 'ghost'"
+                :variant="layoutMode === item.id ? 'soft' : 'ghost'"
                 :icon="item.icon"
                 :aria-label="item.label"
-                :aria-pressed="viewMode === item.id"
-                @click="viewMode = item.id"
+                :aria-pressed="layoutMode === item.id"
+                @click="layoutMode = item.id"
               >
-                <span class="hidden sm:inline">{{ item.label }}</span>
+                <span class="hidden lg:inline">{{ item.label }}</span>
               </UButton>
             </UTooltip>
           </div>
@@ -106,83 +106,188 @@
         <USkeleton class="h-64" />
       </div>
 
-      <div
-        v-else
-        class="admin-split"
-        :class="{ 'is-split': viewMode === 'edit' }"
+      <USplitter
+        v-else-if="layoutMode === 'simple'"
+        id="admin-editor-simple"
+        auto-save-id="admin-editor-simple"
+        class="h-full min-h-0"
+        :orientation="wide ? 'horizontal' : 'vertical'"
+        :items="simpleItems"
+        :ui="splitUi"
       >
-        <section
-          v-show="viewMode === 'edit'"
-          class="admin-col"
-        >
-          <header class="admin-col-head">
-            <span class="truncate">{{ localeLabel }}</span>
-          </header>
-          <div class="admin-col-scroll">
-            <div class="admin-doc">
-              <template v-if="!hasAbout">
-                <input
-                  v-model="documentTitle"
-                  class="admin-doc-title"
-                  autocomplete="off"
-                  :placeholder="$t('admin.documentTitle')"
-                  :aria-label="$t('admin.documentTitle')"
-                  :aria-invalid="!documentTitle.trim()"
-                >
-                <p
-                  v-if="!documentTitle.trim()"
-                  class="text-error text-[0.8125rem] leading-5"
-                >
-                  {{ $t('admin.missingTitle') }}
-                </p>
-                <UButton
-                  v-if="!documentTitle.trim() && laterHeading"
-                  class="self-start"
-                  color="neutral"
-                  variant="ghost"
-                  size="xs"
-                  :label="$t('admin.useHeading', { title: laterHeading })"
-                  @click="documentTitle = laterHeading"
-                />
-                <UButton
-                  v-else-if="!documentTitle.trim() && recordedTitle"
-                  class="self-start"
-                  color="neutral"
-                  variant="ghost"
-                  size="xs"
-                  :label="$t('admin.useRecorded', { title: recordedTitle })"
-                  @click="documentTitle = recordedTitle"
-                />
-              </template>
-              <AdminFrontmatterForm
-                v-if="data"
-                v-model="form"
+        <template #editor>
+          <section class="admin-col">
+            <header class="admin-col-head">
+              <span class="truncate">{{ localeLabel }}</span>
+            </header>
+            <div class="admin-col-scroll">
+              <AdminDocumentFields
+                v-model:title="documentTitle"
+                v-model:body="body"
+                v-model:form="form"
                 v-model:extras="extrasText"
-                :fields="ficheFields"
+                :has-about="hasAbout"
+                :later-heading="laterHeading"
+                :recorded-title="recordedTitle"
+                :fields="data?.fields"
               />
-              <p
-                v-if="hasAbout && !documentTitle.trim()"
-                class="text-error text-[0.8125rem] leading-5"
-              >
-                {{ $t('admin.missingTitle') }}
-              </p>
             </div>
-            <AdminContentEditor v-model="body" />
-          </div>
-        </section>
+          </section>
+        </template>
+        <template #preview>
+          <AdminLivePreview
+            :source="previewSource"
+            :doc="previewDoc"
+          />
+        </template>
+      </USplitter>
 
-        <AdminParallelVersion
-          v-if="viewMode === 'edit' && path"
-          :collection="collection"
-          :path="path"
-          :source="previewSource"
-        />
-
-        <AdminLivePreview
-          v-show="viewMode === 'preview'"
-          :source="previewSource"
-        />
-      </div>
+      <USplitter
+        v-else
+        id="admin-editor-stack"
+        class="h-full min-h-0"
+        orientation="vertical"
+        :auto-save-id="layoutMode === 'quad' ? 'admin-editor-quad' : undefined"
+        :items="stackItems"
+        :ui="splitUi"
+      >
+        <template #editors>
+          <USplitter
+            id="admin-editor-pair"
+            auto-save-id="admin-editor-pair"
+            class="h-full min-h-0"
+            :orientation="wide ? 'horizontal' : 'vertical'"
+            :items="pairItems"
+            :ui="splitUi"
+          >
+            <template
+              v-for="side in sides"
+              :key="side.slot"
+              #[side.slot]
+            >
+              <section
+                v-if="side.kind === 'current'"
+                class="admin-col"
+              >
+                <header class="admin-col-head">
+                  <span class="truncate">{{ localeLabel }}</span>
+                </header>
+                <div
+                  :ref="(el) => setEditorScroll(side.slot, el)"
+                  class="admin-col-scroll"
+                >
+                  <AdminDocumentFields
+                    v-model:title="documentTitle"
+                    v-model:body="body"
+                    v-model:form="form"
+                    v-model:extras="extrasText"
+                    :has-about="hasAbout"
+                    :later-heading="laterHeading"
+                    :recorded-title="recordedTitle"
+                    :fields="data?.fields"
+                  />
+                </div>
+              </section>
+              <section
+                v-else
+                class="admin-col"
+              >
+                <header class="admin-col-head">
+                  <span class="truncate">{{ otherLabel }}</span>
+                  <UButton
+                    class="ms-auto"
+                    size="xs"
+                    color="neutral"
+                    variant="ghost"
+                    icon="i-lucide-pencil"
+                    :label="$t('admin.open')"
+                    @click="openOther"
+                  />
+                </header>
+                <div
+                  :ref="(el) => setEditorScroll(side.slot, el)"
+                  class="admin-col-scroll"
+                >
+                  <AdminLocaleEditor
+                    v-if="otherPath"
+                    v-model:markdown="otherMarkdown"
+                    v-model:doc="otherDoc"
+                    :collection="collection"
+                    :path="otherPath"
+                    :fields="data?.fields"
+                  />
+                </div>
+              </section>
+            </template>
+            <template #resize-handle>
+              <UTooltip :text="$t('admin.suggestRight')">
+                <UButton
+                  class="absolute z-10"
+                  :class="wide ? 'top-3 left-1/2 -translate-x-1/2' : 'top-1/2 left-3 -translate-y-1/2'"
+                  color="neutral"
+                  variant="outline"
+                  size="sm"
+                  icon="i-lucide-arrow-right"
+                  :aria-label="$t('admin.suggestRight')"
+                  :loading="suggesting"
+                  @pointerdown.stop
+                  @mousedown.stop
+                  @touchstart.stop
+                  @click.stop="suggestRight"
+                />
+              </UTooltip>
+            </template>
+          </USplitter>
+        </template>
+        <template
+          v-if="layoutMode === 'quad'"
+          #previews
+        >
+          <USplitter
+            id="admin-editor-previews"
+            auto-save-id="admin-editor-previews"
+            class="h-full min-h-0"
+            :orientation="wide ? 'horizontal' : 'vertical'"
+            :items="previewItems"
+            :ui="splitUi"
+          >
+            <template #fr>
+              <section class="admin-col">
+                <header class="admin-col-head">
+                  <span>{{ $t('admin.preview') }} · {{ $t('admin.locales.fr') }}</span>
+                </header>
+                <div
+                  ref="previewFrScroll"
+                  class="admin-col-scroll admin-col-pad"
+                >
+                  <AdminLivePreview
+                    bare
+                    :source="frenchMarkdown"
+                    :doc="frenchDoc"
+                  />
+                </div>
+              </section>
+            </template>
+            <template #en>
+              <section class="admin-col">
+                <header class="admin-col-head">
+                  <span>{{ $t('admin.preview') }} · {{ $t('admin.locales.en') }}</span>
+                </header>
+                <div
+                  ref="previewEnScroll"
+                  class="admin-col-scroll admin-col-pad"
+                >
+                  <AdminLivePreview
+                    bare
+                    :source="englishMarkdown"
+                    :doc="englishDoc"
+                  />
+                </div>
+              </section>
+            </template>
+          </USplitter>
+        </template>
+      </USplitter>
 
       <UModal
         v-model:open="discardOpen"
@@ -210,9 +315,11 @@
 </template>
 
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core'
 import { isContentCollection } from '~~/shared/admin/collections'
 import { mergeFrontmatter, splitFrontmatter } from '~~/shared/admin/document'
 import { ensureHeading, inspectHeading } from '~~/shared/admin/heading'
+import { fileStemFromPath, isFileStem, pathForLocale, type ContentLocale } from '~~/shared/admin/locales'
 
 definePageMeta({
   layout: 'admin',
@@ -236,13 +343,84 @@ const snapshot = ref('')
 const pendingAction = ref('')
 const discardOpen = ref(false)
 
-const viewMode = ref<'edit' | 'preview'>('edit')
-const viewModes = computed(() => [
-  { id: 'edit' as const, icon: 'i-lucide-pencil', label: t('admin.viewEdit') },
-  { id: 'preview' as const, icon: 'i-lucide-eye', label: t('admin.preview') },
+const layoutMode = ref<'simple' | 'double' | 'quad'>('simple')
+const suggesting = ref(false)
+const otherMarkdown = ref('')
+const otherDoc = ref<Record<string, unknown>>({})
+const wide = useMediaQuery('(min-width: 64rem)')
+const splitUi = {
+  root: 'h-full min-h-0',
+  panel: 'min-h-0 min-w-0',
+  handle: 'bg-[var(--admin-line)]',
+}
+const simpleItems = [
+  { id: 'editor', slot: 'editor', minSize: 30, defaultSize: 68 },
+  { id: 'preview', slot: 'preview', minSize: 16, defaultSize: 32 },
+]
+const pairItems = [
+  { id: 'french', slot: 'french', minSize: 20, defaultSize: 50 },
+  { id: 'english', slot: 'english', minSize: 20, defaultSize: 50 },
+]
+const previewItems = [
+  { id: 'fr', slot: 'fr', minSize: 20, defaultSize: 50 },
+  { id: 'en', slot: 'en', minSize: 20, defaultSize: 50 },
+]
+const stackItems = computed(() => layoutMode.value === 'quad'
+  ? [
+      { id: 'editors', slot: 'editors', minSize: 28, defaultSize: 64 },
+      { id: 'previews', slot: 'previews', minSize: 16, defaultSize: 36 },
+    ]
+  : [
+      { id: 'editors', slot: 'editors', minSize: 100, defaultSize: 100 },
+    ])
+const frenchEditor = ref<HTMLElement | null>(null)
+const englishEditor = ref<HTMLElement | null>(null)
+const previewFrScroll = ref<HTMLElement | null>(null)
+const previewEnScroll = ref<HTMLElement | null>(null)
+
+function setEditorScroll(slot: 'french' | 'english', element: unknown) {
+  const node = element instanceof HTMLElement ? element : null
+  if (slot === 'french') {
+    frenchEditor.value = node
+  }
+  else {
+    englishEditor.value = node
+  }
+}
+
+useSyncedScroll(computed(() => layoutMode.value === 'simple' ? [] : [frenchEditor.value, englishEditor.value]))
+useSyncedScroll(computed(() => layoutMode.value === 'quad' ? [previewFrScroll.value, previewEnScroll.value] : []))
+const layoutModes = computed(() => [
+  { id: 'simple' as const, icon: 'i-lucide-panel-right', label: t('admin.layoutSimple') },
+  { id: 'double' as const, icon: 'i-lucide-columns-2', label: t('admin.layoutDouble') },
+  { id: 'quad' as const, icon: 'i-lucide-layout-grid', label: t('admin.layoutQuad') },
 ])
-const currentLocale = computed(() => path.value.includes('/fr/') ? 'fr' : 'en')
+const currentLocale = computed<ContentLocale>(() => path.value.includes('/fr/') ? 'fr' : 'en')
+const otherLocale = computed<ContentLocale>(() => currentLocale.value === 'fr' ? 'en' : 'fr')
+const sides = computed(() => {
+  const french = currentLocale.value === 'fr' ? 'current' : 'other'
+  const english = french === 'current' ? 'other' : 'current'
+  return [
+    { slot: 'french' as const, kind: french as 'current' | 'other' },
+    { slot: 'english' as const, kind: english as 'current' | 'other' },
+  ]
+})
 const localeLabel = computed(() => t(`admin.locales.${currentLocale.value}`))
+const otherLabel = computed(() => t(`admin.locales.${otherLocale.value}`))
+const fileStem = computed(() => {
+  if (!isContentCollection(collection.value) || !path.value) {
+    return ''
+  }
+  return fileStemFromPath(collection.value, path.value)
+})
+const otherPath = computed(() => {
+  if (!isContentCollection(collection.value) || !isFileStem(fileStem.value)) {
+    return ''
+  }
+  return pathForLocale(collection.value, fileStem.value, otherLocale.value)
+})
+const frenchMarkdown = computed(() => currentLocale.value === 'fr' ? previewSource.value : otherMarkdown.value)
+const englishMarkdown = computed(() => currentLocale.value === 'en' ? previewSource.value : otherMarkdown.value)
 const hasAbout = computed(() => /::about\b/i.test(body.value))
 const previewSource = computed(() => {
   if (hasAbout.value || !documentTitle.value.trim()) {
@@ -250,10 +428,12 @@ const previewSource = computed(() => {
   }
   return `# ${documentTitle.value.trim()}\n\n${body.value}`
 })
-const ficheFields = computed(() => {
-  const hidden = new Set(hasAbout.value ? ['title', 'description'] : ['title'])
-  return (data.value?.fields ?? []).filter(field => !hidden.has(field.key))
-})
+const previewDoc = computed(() => ({
+  ...form.value,
+  title: documentTitle.value,
+}))
+const frenchDoc = computed(() => currentLocale.value === 'fr' ? previewDoc.value : otherDoc.value)
+const englishDoc = computed(() => currentLocale.value === 'en' ? previewDoc.value : otherDoc.value)
 const canSave = computed(() => Boolean(documentTitle.value.trim()))
 
 const { data, error, refresh, status } = await useFetch('/api/admin/document', {
@@ -409,6 +589,61 @@ async function discard() {
   finally {
     pendingAction.value = ''
   }
+}
+
+async function applyToCurrent(markdown: string) {
+  const heading = await inspectHeading(markdown)
+  if (heading.title) {
+    documentTitle.value = heading.title
+    body.value = heading.rest
+    return
+  }
+  body.value = markdown
+}
+
+async function suggestRight() {
+  if (suggesting.value) {
+    return
+  }
+  const source = currentLocale.value === 'fr' ? previewSource.value : otherMarkdown.value
+  const text = source.trim()
+  if (!text) {
+    return
+  }
+  suggesting.value = true
+  try {
+    const result = await $fetch('/api/admin/translate-fragment', {
+      method: 'POST',
+      body: {
+        text,
+        sourceLocale: 'fr',
+        targetLocale: 'en',
+      },
+    })
+    if (currentLocale.value === 'en') {
+      await applyToCurrent(result.suggestion)
+    }
+    else {
+      otherMarkdown.value = result.suggestion
+    }
+    toast.add({ title: t('admin.suggestionApplied'), color: 'neutral' })
+  }
+  catch {
+    toast.add({ title: t('admin.translateUnavailable'), color: 'error' })
+  }
+  finally {
+    suggesting.value = false
+  }
+}
+
+function openOther() {
+  if (!otherPath.value) {
+    return
+  }
+  return navigateTo({
+    path: `/admin/${collection.value}/edit`,
+    query: { path: otherPath.value },
+  })
 }
 
 async function publish() {

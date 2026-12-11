@@ -16,6 +16,20 @@ export function normalizeFrontmatter(value: unknown): unknown {
   return value
 }
 
+export function illustrationFromFrontmatter(data: Record<string, unknown>) {
+  for (const key of ['thumbnail', 'image']) {
+    const value = data[key]
+    if (typeof value !== 'string') {
+      continue
+    }
+    const trimmed = value.trim()
+    if (trimmed.startsWith('/') || trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+      return trimmed
+    }
+  }
+  return ''
+}
+
 export function titleFromFrontmatter(data: Record<string, unknown>, path: string) {
   const title = data.title
   if (typeof title === 'string' && title.trim()) {
@@ -26,6 +40,16 @@ export function titleFromFrontmatter(data: Record<string, unknown>, path: string
     return name.trim()
   }
   return path.split('/').at(-1) ?? path
+}
+
+export function displayTitle(data: Record<string, unknown>, path: string, body = '') {
+  const fromFile = titleFromFrontmatter(data, path)
+  const filename = path.split('/').at(-1) ?? path
+  if (fromFile !== filename) {
+    return fromFile
+  }
+  const heading = body.match(/^#\s+(\S.*)$/m)?.[1]?.trim()
+  return heading || fromFile
 }
 
 export function splitFrontmatter(collection: ContentCollection, data: Record<string, unknown>) {

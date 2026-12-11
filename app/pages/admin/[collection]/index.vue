@@ -44,33 +44,76 @@
           variant="subtle"
           :title="$t('admin.loadError')"
         />
-        <UTable
-          v-else
-          class="admin-bleed"
-          :data="filtered"
-          :columns="columns"
-          :loading="status === 'pending'"
-          :empty="$t(query || state !== 'all' ? 'admin.emptySearch' : 'admin.empty')"
-          :ui="{ th: 'px-[var(--admin-pad)] py-2 text-xs font-medium text-[var(--admin-muted)]', td: 'px-[var(--admin-pad)] py-2.5 text-sm' }"
-          @select="onSelect"
+        <div
+          v-else-if="status === 'pending' && !data"
+          class="admin-list"
         >
-          <template #title-cell="{ row }">
-            <p class="truncate font-medium">
-              {{ row.original.title }}
-            </p>
-            <p class="text-muted truncate text-xs">
-              {{ row.original.path }}
-            </p>
-          </template>
-          <template #state-cell="{ row }">
-            <UBadge
-              :color="row.original.hasDraft ? 'warning' : 'neutral'"
-              variant="subtle"
+          <USkeleton
+            v-for="index in 4"
+            :key="index"
+            class="mx-[var(--admin-pad)] my-2 h-12"
+          />
+        </div>
+        <p
+          v-else-if="!filtered.length"
+          class="text-sm text-[var(--admin-muted)]"
+        >
+          {{ $t(query || state !== 'all' ? 'admin.emptySearch' : 'admin.empty') }}
+        </p>
+        <ul
+          v-else
+          class="admin-list"
+        >
+          <li
+            v-for="entry in filtered"
+            :key="entry.stem"
+          >
+            <NuxtLink
+              :to="editLink(shown(entry).path)"
+              class="admin-list-row"
+              :class="{ 'is-incomplete': missing(entry) }"
             >
-              {{ row.original.hasDraft ? $t('admin.draft') : $t('admin.statePublished') }}
-            </UBadge>
-          </template>
-        </UTable>
+              <span class="admin-list-thumb">
+                <img
+                  v-if="entry.image && !hiddenImages[entry.stem]"
+                  :src="entry.image"
+                  alt=""
+                  @error="hideImage(entry.stem)"
+                >
+                <UIcon
+                  v-else
+                  name="i-lucide-file-text"
+                  class="size-4"
+                />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-medium">
+                  {{ shown(entry).title }}
+                </span>
+                <span class="block truncate text-xs text-[var(--admin-muted)]">
+                  {{ shown(entry).description || entry.stem }}
+                </span>
+              </span>
+              <span class="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                <UBadge
+                  v-for="item in entry.locales"
+                  :key="item.locale"
+                  :color="item.exists ? 'neutral' : 'warning'"
+                  :variant="item.exists ? 'subtle' : 'solid'"
+                  :icon="item.exists ? undefined : 'i-lucide-alert-circle'"
+                >
+                  {{ item.exists ? $t(`admin.locales.${item.locale}`) : $t(`admin.localeMissing.${item.locale}`) }}
+                </UBadge>
+                <UBadge
+                  :color="entry.hasDraft ? 'warning' : 'neutral'"
+                  variant="subtle"
+                >
+                  {{ entry.hasDraft ? $t('admin.draft') : $t('admin.statePublished') }}
+                </UBadge>
+              </span>
+            </NuxtLink>
+          </li>
+        </ul>
       </div>
 
       <UModal
@@ -112,17 +155,11 @@
 </template>
 
 <script setup lang="ts">
-import type { TableRow } from '@nuxt/ui'
 import { isContentCollection } from '~~/shared/admin/collections'
+import type { ListedDocument } from '~~/shared/admin/locales'
 import { parseContentPath } from '~~/shared/admin/paths'
 
-type Entry = {
-  path: string
-  title: string
-  hasDraft: boolean
-  hasPublished: boolean
-  locales?: { locale: string, state: string }[]
-}
+type Entry = ListedDocument
 
 definePageMeta({
   layout: 'admin',
@@ -131,7 +168,7 @@ definePageMeta({
 defineI18nRoute(false)
 
 const route = useRoute()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const collection = computed(() => String(route.params.collection))
 const query = ref('')
 const state = ref('all')
@@ -157,10 +194,26 @@ const filters = computed(() => [
   { label: t('admin.filters.published'), value: 'published' },
 ])
 
-const columns = computed(() => [
-  { accessorKey: 'title', header: t('admin.fields.title') },
-  { accessorKey: 'state', header: t('admin.state'), meta: { class: { th: 'text-end', td: 'text-end' } } },
-])
+const hiddenImages = ref<Record<string, true>>({})
+
+function preferred(entry: Entry) {
+  const current = locale.value === 'en' ? 'en' : 'fr'
+  return entry.locales.find(item => item.locale === current && item.exists)
+    ?? entry.locales.find(item => item.exists)
+}
+
+function shown(entry: Entry) {
+  const version = preferred(entry)
+  return {
+    title: version?.title || entry.title,
+    description: version?.description || entry.description,
+    path: version?.path || entry.path,
+  }
+}
+
+function missing(entry: Entry) {
+  return entry.locales.some(item => !item.exists)
+}
 
 const filtered = computed(() => {
   const needle = query.value.trim().toLowerCase()
@@ -174,8 +227,14 @@ const filtered = computed(() => {
     if (!needle) {
       return true
     }
-    return entry.title.toLowerCase().includes(needle) || entry.path.toLowerCase().includes(needle)
-  })
+    const haystack = [
+      entry.stem,
+      entry.title,
+      entry.description,
+      ...entry.locales.flatMap(item => [item.title, item.description, item.path]),
+    ].join(' ').toLowerCase()
+    return haystack.includes(needle)
+  }).toSorted((left, right) => shown(left).title.localeCompare(shown(right).title, locale.value))
 })
 
 const resolvedPath = computed(() => {
@@ -191,8 +250,8 @@ function editLink(path: string) {
   return { path: `/admin/${collection.value}/edit`, query: { path } }
 }
 
-function onSelect(_event: Event, row: TableRow<Entry>) {
-  navigateTo(editLink(row.original.path))
+function hideImage(path: string) {
+  hiddenImages.value = { ...hiddenImages.value, [path]: true }
 }
 
 function openCreate() {

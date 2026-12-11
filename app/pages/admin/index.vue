@@ -1,13 +1,5 @@
 <template>
   <UDashboardPanel :ui="{ root: 'min-h-0 flex-1', body: 'gap-0 overflow-y-auto p-0 sm:gap-0 sm:p-0' }">
-    <template #header>
-      <UDashboardNavbar
-        :toggle="false"
-        :title="$t('admin.title')"
-        :ui="{ root: 'px-6 sm:px-6' }"
-      />
-    </template>
-
     <template #body>
       <div class="admin-page">
         <p class="admin-lead">

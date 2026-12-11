@@ -5,7 +5,7 @@
         to="/admin"
         class="admin-brand"
       >
-        {{ $t('admin.title') }}
+        {{ $t('admin.brand', { site: $t('admin.siteName') }) }}
       </NuxtLink>
       <div class="admin-bar-actions">
         <UButton
@@ -144,7 +144,8 @@ async function logout() {
   margin-inline: calc(var(--admin-pad) * -1);
 }
 
-.admin-index-row {
+.admin-index-row,
+.admin-list-row {
   display: flex;
   align-items: center;
   gap: var(--admin-gap);
@@ -152,7 +153,47 @@ async function logout() {
   padding: 0.625rem var(--admin-pad);
   border-bottom: 1px solid var(--admin-line);
   color: inherit;
+  cursor: pointer;
   text-decoration: none;
+}
+
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  margin-inline: calc(var(--admin-pad) * -1);
+  padding: 0;
+  list-style: none;
+}
+
+.admin-list > li:first-child .admin-list-row {
+  border-top: 1px solid var(--admin-line);
+}
+
+.admin-list-row {
+  margin-inline: 0;
+}
+
+.admin-list-row.is-incomplete {
+  box-shadow: inset 3px 0 0 #d97706;
+}
+
+.admin-list-thumb {
+  display: grid;
+  width: 6.5rem;
+  height: 3.25rem;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  background: var(--ui-bg-accented);
+  color: var(--admin-muted);
+}
+
+.admin-list-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .admin-index-row:first-child {
@@ -160,7 +201,9 @@ async function logout() {
 }
 
 .admin-index-row:hover,
-.admin-index-row:focus-visible {
+.admin-index-row:focus-visible,
+.admin-list-row:hover,
+.admin-list-row:focus-visible {
   background: var(--ui-bg-accented);
   outline: none;
 }
@@ -181,16 +224,28 @@ async function logout() {
   background: var(--admin-line);
 }
 
-.admin-split {
+.admin-split,
+.admin-board {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
 }
 
+.admin-gutter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  border-top: 1px solid var(--admin-line);
+}
+
 .admin-col {
   display: flex;
+  width: 100%;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
   flex-direction: column;
 }
 
@@ -213,6 +268,9 @@ async function logout() {
 
 .admin-col-scroll {
   min-width: 0;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
 .admin-col-pad {
@@ -231,6 +289,25 @@ async function logout() {
   padding-bottom: var(--admin-gap);
 }
 
+.admin-meta {
+  container-type: inline-size;
+}
+
+.admin-meta-grid {
+  display: grid;
+  gap: 0.5rem 0.75rem;
+}
+
+@container (min-width: 36rem) {
+  .admin-meta-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .admin-meta-grid > .is-wide {
+    grid-column: 1 / -1;
+  }
+}
+
 .admin-doc-title {
   width: 100%;
   margin: 0;
@@ -247,7 +324,7 @@ async function logout() {
 }
 
 .admin-shell .admin-doc-title::placeholder {
-  color: var(--admin-muted);
+  color: #a1a1aa;
   font-weight: 500;
 }
 
@@ -350,11 +427,13 @@ async function logout() {
     top: 0;
   }
 
-  .admin-split {
+  .admin-split,
+  .admin-board {
     overflow: hidden;
   }
 
-  .admin-split > .admin-col {
+  .admin-split > .admin-col,
+  .admin-board > .admin-col {
     flex: 1;
     min-height: 0;
   }
@@ -373,6 +452,65 @@ async function logout() {
 
   .admin-split.is-split > .admin-col + .admin-col {
     border-top: 0;
+    border-inline-start: 1px solid var(--admin-line);
+  }
+
+  .admin-board.is-double,
+  .admin-board.is-quad {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .admin-board.is-quad {
+    grid-template-rows: minmax(0, 1fr) minmax(12rem, 0.7fr);
+  }
+
+  .admin-board.is-double .pane-gutter,
+  .admin-board.is-quad .pane-gutter {
+    grid-column: 2;
+    grid-row: 1;
+    border-top: 0;
+    border-inline: 1px solid var(--admin-line);
+  }
+
+  .admin-board.locale-fr .pane-current,
+  .admin-board.locale-en .pane-other,
+  .admin-board .pane-preview-fr {
+    grid-column: 1;
+  }
+
+  .admin-board.locale-en .pane-current,
+  .admin-board.locale-fr .pane-other,
+  .admin-board .pane-preview-en {
+    grid-column: 3;
+  }
+
+  .admin-board .pane-current,
+  .admin-board .pane-other {
+    grid-row: 1;
+  }
+
+  .admin-board .pane-preview-fr,
+  .admin-board .pane-preview-en {
+    grid-row: 2;
+    border-top: 1px solid var(--admin-line);
+  }
+
+  .admin-board.is-simple {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .admin-board.is-simple .pane-current {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .admin-board.is-simple .pane-side {
+    grid-column: 2;
+    grid-row: 1;
     border-inline-start: 1px solid var(--admin-line);
   }
 }

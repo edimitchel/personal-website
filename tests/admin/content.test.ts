@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import Database from 'better-sqlite3'
-import { mergeFrontmatter, splitFrontmatter } from '../../shared/admin/document'
+import { displayTitle, illustrationFromFrontmatter, mergeFrontmatter, splitFrontmatter } from '../../shared/admin/document'
 import { inspectHeading } from '../../shared/admin/heading'
 import { untranslatedParagraphs, type ProseBlock } from '../../shared/admin/paragraphs'
-import { fileStemFromPath, localeState, pathForLocale } from '../../shared/admin/locales'
+import { fileStemFromPath, groupByLocale, localeState, pathForLocale } from '../../shared/admin/locales'
 import { matchContentFile, pathsFromGithubTree, routeContentPath } from '../../shared/site/route-content'
 import { selectLiveMarkdown } from '../../shared/site/live-content'
 import { bootstrapMatches, isAllowedAdminEmail, sessionIsAdmin } from '../../shared/admin/auth'
@@ -268,6 +268,36 @@ describe('admin frontmatter merge', () => {
     expect(merged.categories).toEqual(['Outils'])
     expect(merged).not.toHaveProperty('description')
     expect(merged).not.toHaveProperty('draft')
+  })
+
+  it('uses the first heading when the file has no title', () => {
+    expect(displayTitle({}, 'pages/blog.md', '# Blog\n\nHi')).toBe('Blog')
+    expect(displayTitle({ title: 'About' }, 'pages/about.md', '# Other')).toBe('About')
+    expect(displayTitle({}, 'pages/empty.md', '')).toBe('empty.md')
+  })
+
+  it('lists one document for both languages and flags a missing translation', () => {
+    const documents = groupByLocale('pages', [
+      { path: 'pages/blog.md', title: 'Blog', description: 'Ideas', image: '', hasDraft: false, hasPublished: true },
+      { path: 'pages/fr/blog.md', title: 'Blog', description: 'Idées', image: '', hasDraft: true, hasPublished: true },
+      { path: 'pages/fr/legal.md', title: 'Mentions légales', description: '', image: '/images/legal.png', hasDraft: false, hasPublished: true },
+    ])
+
+    expect(documents.map(document => document.stem)).toEqual(['blog', 'legal'])
+    const blog = documents.find(document => document.stem === 'blog')
+    expect(blog?.locales.map(locale => locale.exists)).toEqual([true, true])
+    expect(blog?.hasDraft).toBe(true)
+    const legal = documents.find(document => document.stem === 'legal')
+    expect(legal?.path).toBe('pages/fr/legal.md')
+    expect(legal?.locales.find(locale => locale.locale === 'en')?.exists).toBe(false)
+    expect(legal?.image).toBe('/images/legal.png')
+  })
+
+  it('keeps an illustration only when it is a local or http address', () => {
+    expect(illustrationFromFrontmatter({ thumbnail: ' /images/a.png ' })).toBe('/images/a.png')
+    expect(illustrationFromFrontmatter({ image: 'https://example.test/logo.svg' })).toBe('https://example.test/logo.svg')
+    expect(illustrationFromFrontmatter({ thumbnail: '', image: 'javascript:alert(1)' })).toBe('')
+    expect(illustrationFromFrontmatter({})).toBe('')
   })
 
   it('stores a numeric duration', () => {
