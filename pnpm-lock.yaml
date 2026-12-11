@@ -1667,7 +1667,7 @@ packages:
 
   '@nuxt/content@https://pkg.pr.new/@nuxt/content@3753':
     resolution: {tarball: https://pkg.pr.new/@nuxt/content@3753}
-    version: 3.16.2
+    version: 3.17.0
     engines: {node: '>= 20.19.0'}
     peerDependencies:
       '@electric-sql/pglite': '*'
