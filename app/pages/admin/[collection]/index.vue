@@ -210,13 +210,14 @@ async function createDraft() {
 
   creating.value = true
   try {
+    const title = resolvedPath.value.split('/').pop()?.replace(/\.md$/, '') ?? ''
     await $fetch('/api/admin/drafts', {
       method: 'PUT',
       body: {
         collection: collection.value,
         path: resolvedPath.value,
-        frontmatter: {},
-        body: '\n',
+        frontmatter: { title },
+        body: `# ${title}\n`,
       },
     })
     await refresh()
