@@ -10,7 +10,7 @@
       <span
         v-for="tech in technologies"
         :key="tech"
-        class="inline-flex items-center px-2 py-1 text-xs bg-tone-300 text-tone-800 rounded font-medium"
+        class="inline-flex items-center px-2 py-1 text-xs bg-tone-300 text-tone-900 rounded font-medium"
       >
         <UIcon
           v-if="getTechIcon(tech)"
