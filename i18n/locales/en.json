@@ -98,6 +98,7 @@
       "INVALID_PASSWORD": "Incorrect password",
       "INVALID_EMAIL_OR_PASSWORD": "Incorrect email or password",
       "USER_ALREADY_EXISTS": "This account already exists",
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "This account already exists. Use Sign in, with the password you chose when creating it.",
       "INVALID_EMAIL": "Invalid email",
       "PASSWORD_TOO_SHORT": "Password must be at least 12 characters",
       "FORBIDDEN": "This address is not allowed"
@@ -119,7 +120,9 @@
       "or": "or",
       "github": "Continue with GitHub",
       "invalid": "Sign-in failed.",
-      "notAllowed": "This address is not allowed."
+      "unreachable": "The server did not answer. Try again in a moment.",
+      "notAllowed": "This address is not allowed.",
+      "accountExists": "This account already exists. Sign in with the password you chose when creating it."
     },
     "intro": "Drafts stay in the database. Publishing sends a GitHub commit on a dedicated branch, never on main.",
     "draft": "Draft",

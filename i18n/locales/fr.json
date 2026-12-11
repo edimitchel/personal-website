@@ -98,6 +98,7 @@
       "INVALID_PASSWORD": "Mot de passe incorrect",
       "INVALID_EMAIL_OR_PASSWORD": "Adresse ou mot de passe incorrect",
       "USER_ALREADY_EXISTS": "Ce compte existe déjà",
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Ce compte existe déjà. Utilisez Connexion, avec le mot de passe choisi à la création.",
       "INVALID_EMAIL": "Adresse invalide",
       "PASSWORD_TOO_SHORT": "Le mot de passe doit contenir au moins 12 caractères",
       "FORBIDDEN": "Cette adresse n'est pas autorisée"
@@ -119,7 +120,9 @@
       "or": "ou",
       "github": "Continuer avec GitHub",
       "invalid": "Connexion impossible.",
-      "notAllowed": "Cette adresse n'est pas autorisée."
+      "unreachable": "Le serveur n'a pas répondu. Réessayez dans un instant.",
+      "notAllowed": "Cette adresse n'est pas autorisée.",
+      "accountExists": "Ce compte existe déjà. Connectez-vous avec le mot de passe choisi à la création."
     },
     "intro": "Les brouillons restent en base. Publier envoie un commit GitHub sur une branche dédiée, jamais sur main.",
     "draft": "Brouillon",

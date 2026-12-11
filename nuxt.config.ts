@@ -51,26 +51,6 @@ export default defineNuxtConfig({
     disableTransition: false,
   },
 
-  ui: {
-    prose: true,
-  },
-
-  icon: {
-    serverBundle: {
-      collections: ['mdi', 'logos', 'heroicons', 'lucide', 'line-md', 'ic', 'skill-icons', 'unjs', 'svg-spinners', 'noto-v1'],
-    },
-  },
-
-  mdc: {
-    highlight: {
-      theme: {
-        default: 'github-light',
-        light: 'github-light',
-        dark: 'github-dark',
-      },
-    },
-  },
-
   content: {
     experimental: { nativeSqlite: true },
     preview: {
@@ -86,16 +66,20 @@ export default defineNuxtConfig({
       transformers: ['~~/transformers/article-metadata'],
     },
   },
-  experimental: {
-    defaults: {
-      nuxtLink: {
-        prefetchOn: {
-          interaction: true,
-        },
+
+  mdc: {
+    highlight: {
+      theme: {
+        default: 'github-light',
+        light: 'github-light',
+        dark: 'github-dark',
       },
     },
   },
-  compatibilityDate: '2026-06-25',
+
+  ui: {
+    prose: true,
+  },
 
   runtimeConfig: {
     githubToken: '',
@@ -119,17 +103,6 @@ export default defineNuxtConfig({
     },
   },
 
-  auth: {
-    hubSecondaryStorage: false,
-    preserveRedirect: true,
-    redirects: {
-      login: '/admin/login',
-      guest: '/',
-      authenticated: '/admin',
-      logout: '/admin/login',
-    },
-  },
-
   routeRules: {
     '/admin/login': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'guest', redirectTo: '/admin' } },
     '/admin': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
@@ -138,6 +111,16 @@ export default defineNuxtConfig({
     '/en/admin': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
     '/en/admin/**': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
   },
+  experimental: {
+    defaults: {
+      nuxtLink: {
+        prefetchOn: {
+          interaction: true,
+        },
+      },
+    },
+  },
+  compatibilityDate: '2026-06-25',
 
   nitro: {
     preset: 'cloudflare_module',
@@ -173,6 +156,17 @@ export default defineNuxtConfig({
     },
   },
 
+  auth: {
+    hubSecondaryStorage: false,
+    preserveRedirect: true,
+    redirects: {
+      login: '/admin/login',
+      guest: '/',
+      authenticated: '/admin',
+      logout: '/admin/login',
+    },
+  },
+
   eslint: {
     config: {
       stylistic: true,
@@ -198,6 +192,12 @@ export default defineNuxtConfig({
     detectBrowserLanguage: {
       useCookie: true,
       cookieKey: 'i18n_redirected',
+    },
+  },
+
+  icon: {
+    serverBundle: {
+      collections: ['mdi', 'logos', 'heroicons', 'lucide', 'line-md', 'ic', 'skill-icons', 'unjs', 'svg-spinners', 'noto-v1'],
     },
   },
 

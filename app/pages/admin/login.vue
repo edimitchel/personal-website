@@ -14,10 +14,18 @@
       @submit="onSubmit"
     >
       <template
-        v-if="formError"
+        v-if="formNotice || formError"
         #validation
       >
         <UAlert
+          v-if="formNotice"
+          color="neutral"
+          variant="subtle"
+          icon="i-lucide-info"
+          :title="formNotice"
+        />
+        <UAlert
+          v-else
           color="error"
           variant="subtle"
           icon="i-lucide-circle-alert"
@@ -50,9 +58,9 @@ defineI18nRoute(false)
 
 const { t, te } = useI18n()
 const route = useRoute()
-const mode = ref<'sign-in' | 'sign-up'>('sign-in')
 const pending = ref(false)
 const formError = ref('')
+const formNotice = ref('')
 
 const schema = z.object({
   email: z.string().email(),
@@ -63,6 +71,7 @@ const schema = z.object({
 type Schema = z.output<typeof schema>
 
 const { data: providerFlags } = await useFetch('/api/admin-auth/providers')
+const mode = ref<'sign-in' | 'sign-up'>(providerFlags.value?.hasAccount === false ? 'sign-up' : 'sign-in')
 const signInEmail = useSignIn('email')
 const signUpEmail = useSignUp('email')
 const signInSocial = useSignIn('social')
@@ -127,10 +136,11 @@ function safeRedirect(value: unknown) {
   return value
 }
 
-function errorText(action: { error: { value: { code?: string, status?: number } | null } }) {
-  const code = action.error.value?.code
-  const status = action.error.value?.status
-  if (code === 'FORBIDDEN' || status === 403) {
+function errorText(action: { error: { value: { code?: string, status?: number, error?: { code?: string } } | null } }) {
+  const value = action.error.value
+  const code = value?.code || value?.error?.code
+  const status = value?.status
+  if (code === 'FORBIDDEN' || code === 'INVALID_ORIGIN' || status === 403) {
     return t('admin.auth.notAllowed')
   }
   if (code) {
@@ -139,17 +149,31 @@ function errorText(action: { error: { value: { code?: string, status?: number } 
       return t(key)
     }
   }
+  if (!value) {
+    return t('admin.auth.unreachable')
+  }
   return t('admin.auth.invalid')
+}
+
+function authCode(action: { error: { value: { code?: string, error?: { code?: string } } | null } }) {
+  const value = action.error.value
+  return value?.code || value?.error?.code
+}
+
+function accountAlreadyExists(code?: string) {
+  return code === 'USER_ALREADY_EXISTS' || code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL'
 }
 
 function toggleMode() {
   mode.value = mode.value === 'sign-in' ? 'sign-up' : 'sign-in'
   formError.value = ''
+  formNotice.value = ''
 }
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   pending.value = true
   formError.value = ''
+  formNotice.value = ''
   const destination = safeRedirect(route.query.redirect)
   try {
     if (mode.value === 'sign-up') {
@@ -171,6 +195,22 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           void navigateTo(destination)
         },
       })
+      if (accountAlreadyExists(authCode(signUpEmail))) {
+        mode.value = 'sign-in'
+        await signInEmail.execute({
+          email: event.data.email,
+          password: event.data.password,
+        }, {
+          onSuccess: () => {
+            void navigateTo(destination)
+          },
+        })
+        if (!signInEmail.error.value) {
+          return
+        }
+        formNotice.value = t('admin.auth.accountExists')
+        return
+      }
       if (signUpEmail.error.value) {
         formError.value = errorText(signUpEmail)
       }
