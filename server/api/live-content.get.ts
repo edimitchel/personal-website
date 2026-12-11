@@ -1,5 +1,5 @@
 import { parseContentPath } from '~~/shared/admin/paths'
-import { selectLiveMarkdown } from '~~/shared/site/live-content'
+import { selectLiveMarkdown, type LiveCopy } from '~~/shared/site/live-content'
 import { parseDraftFrontmatter, readDraft, readPublishedCopy } from '../utils/content-drafts'
 import { resolveRouteFile } from '../utils/content-source'
 import { isSiteAdmin, previewEnabled } from '../utils/site-admin'
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
 
   const draftRow = await readDraft(target.collection, target.path)
   const publishedRow = draftRow ? null : await readPublishedCopy(target.collection, target.path)
-  const toCopy = (row: { status: string, frontmatter: string, body: string } | null) => {
+  const toCopy = (row: { status: string, frontmatter: string, body: string } | null): LiveCopy | null => {
     if (!row || (row.status !== 'draft' && row.status !== 'published')) {
       return null
     }

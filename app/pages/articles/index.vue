@@ -20,5 +20,5 @@ useHead(() => ({
   title: () => 'Michel Edighoffer / Articles'
 }))
 
-defineContentOgImage(blog?.ogImage)
+defineContentOgImageFrom(blog)
 </script>

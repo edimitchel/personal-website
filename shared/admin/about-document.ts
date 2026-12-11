@@ -48,11 +48,15 @@ function isBlock(value: unknown): value is Block {
   return Array.isArray(value) && typeof value[0] === 'string'
 }
 
+function children(block: Block): Node[] {
+  return block.slice(2) as Node[]
+}
+
 function textOf(node: Node): string {
   if (typeof node === 'string') {
     return node
   }
-  return node.slice(2).map(child => textOf(child)).join('')
+  return children(node).map(child => textOf(child)).join('')
 }
 
 function prop(block: Block, key: string) {
@@ -74,14 +78,14 @@ function listItems(block: Block) {
       }
       return
     }
-    node.slice(2).forEach(walk)
+    children(node).forEach(walk)
   }
-  block.slice(2).forEach(walk)
+  children(block).forEach(walk)
   return items
 }
 
 function slot(block: Block, name: string) {
-  return block.slice(2).find((child): child is Block => {
+  return children(block).find((child): child is Block => {
     return isBlock(child) && child[0] === 'template' && child[1]?.name === name
   })
 }
@@ -101,31 +105,32 @@ function heading(nodes: Node[]) {
 }
 
 function fromSlots(about: Block, frontmatter: Record<string, unknown>): AboutContent {
-  const identity = slot(about, 'identity')?.slice(2) ?? []
+  const identitySlot = slot(about, 'identity')
+  const identity = identitySlot ? children(identitySlot) : []
   const skills = slot(about, 'skills')
   const stack = slot(about, 'stack')
   const passions = slot(about, 'passions')
   const enterprise = slot(about, 'enterprise')
-  const enterpriseNodes = enterprise?.slice(2) ?? []
+  const enterpriseNodes = enterprise ? children(enterprise) : []
 
   return {
     name: String(frontmatter.name ?? ''),
     title: heading(identity),
     description: paragraph(identity.filter(node => !(isBlock(node) && (node[0] === 'h1' || node[0] === 'h2')))),
-    skills: blocksNamed(skills?.slice(2) ?? [], 'skill-group').map(group => ({
+    skills: blocksNamed(skills ? children(skills) : [], 'skill-group').map(group => ({
       category: prop(group, 'category'),
       icon: prop(group, 'icon'),
       items: listItems(group),
     })),
-    stack: blocksNamed(stack?.slice(2) ?? [], 'stack-group').map(group => ({
+    stack: blocksNamed(stack ? children(stack) : [], 'stack-group').map(group => ({
       category: prop(group, 'category'),
-      technologies: blocksNamed(group.slice(2), 'tech-item').map(tech => ({
+      technologies: blocksNamed(children(group), 'tech-item').map(tech => ({
         name: prop(tech, 'name'),
         iconName: prop(tech, 'icon'),
         level: prop(tech, 'level'),
       })),
     })),
-    passions: blocksNamed(passions?.slice(2) ?? [], 'passion-card').map(card => ({
+    passions: blocksNamed(passions ? children(passions) : [], 'passion-card').map(card => ({
       title: prop(card, 'title'),
       icon: prop(card, 'icon'),
       description: textOf(card).replace(/\s+/g, ' ').trim(),
@@ -209,7 +214,7 @@ export async function readAbout(body: string, frontmatter: Record<string, unknow
   if (!about) {
     return fromProps({}, frontmatter)
   }
-  if (about.slice(2).some(node => isBlock(node) && node[0] === 'template')) {
+  if (children(about).some(node => isBlock(node) && node[0] === 'template')) {
     return fromSlots(about, frontmatter)
   }
   return fromProps(about[1] ?? {}, frontmatter)

@@ -58,7 +58,13 @@ export function stemOf(collection: ContentCollection, path: string) {
 }
 
 export async function translationBoard() {
-  const items = []
+  const items: {
+    collection: ContentCollection
+    stem: string
+    title: string
+    sourceLocale: ContentLocale
+    locales: LocaleEntry[]
+  }[] = []
   for (const collection of contentCollections) {
     const [published, drafts] = await Promise.all([
       listPublishedPaths(collection),

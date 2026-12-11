@@ -54,5 +54,5 @@ if (about) {
   })
 }
 
-defineContentOgImage(about?.ogImage)
+defineContentOgImageFrom(about)
 </script>

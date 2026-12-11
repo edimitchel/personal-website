@@ -27,7 +27,7 @@ function githubCaller(token: string): GithubCaller {
       method: input.method,
       headers,
       query: input.query,
-      body: input.body,
+      body: input.body as Record<string, unknown> | undefined,
       timeout,
       ignoreResponseError: true,
     })

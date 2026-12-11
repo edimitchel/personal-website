@@ -3,7 +3,7 @@ import { join, relative, resolve, sep } from 'node:path'
 import matter from 'gray-matter'
 import type { ContentCollection } from '~~/shared/admin/collections'
 import { normalizeFrontmatter } from '~~/shared/admin/document'
-import { matchContentFile, routeContentPath } from '~~/shared/site/route-content'
+import { matchContentFile, pathsFromGithubTree, routeContentPath } from '~~/shared/site/route-content'
 
 const contentRoot = resolve(process.cwd(), 'content')
 
@@ -15,7 +15,43 @@ function absoluteContentFile(relativePath: string) {
   return full
 }
 
+async function listPublishedPathsFromGithub(collection: ContentCollection) {
+  const config = useRuntimeConfig()
+  const token = String(config.githubToken ?? '')
+  if (!token) {
+    return []
+  }
+  const owner = String(config.github.owner ?? '')
+  const repo = String(config.github.repo ?? '')
+  const result = await $fetch.raw(`https://api.github.com/repos/${owner}/${repo}/git/trees/main`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'personal-website-admin',
+    },
+    query: { recursive: '1' },
+    timeout: 15_000,
+    ignoreResponseError: true,
+  })
+  if (result.status !== 200) {
+    throw createError({ statusCode: 502, statusMessage: 'github-read-failed' })
+  }
+  const data = result._data as { tree?: { path?: string, type?: string }[] }
+  return pathsFromGithubTree(collection, data.tree ?? [])
+}
+
 export async function listPublishedPaths(collection: ContentCollection) {
+  const root = join(contentRoot, collection)
+  try {
+    await readdir(root)
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return listPublishedPathsFromGithub(collection)
+    }
+    throw error
+  }
+
   const files: string[] = []
 
   async function walk(current: string) {

@@ -131,12 +131,12 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    '/admin/login': { robots: false, auth: { only: 'guest', redirectTo: '/admin' } },
-    '/admin': { robots: false, auth: { only: 'user', redirectTo: '/admin/login' } },
-    '/admin/**': { robots: false, auth: { only: 'user', redirectTo: '/admin/login' } },
-    '/en/admin/login': { robots: false, auth: { only: 'guest', redirectTo: '/admin' } },
-    '/en/admin': { robots: false, auth: { only: 'user', redirectTo: '/admin/login' } },
-    '/en/admin/**': { robots: false, auth: { only: 'user', redirectTo: '/admin/login' } },
+    '/admin/login': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'guest', redirectTo: '/admin' } },
+    '/admin': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
+    '/admin/**': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
+    '/en/admin/login': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'guest', redirectTo: '/admin' } },
+    '/en/admin': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
+    '/en/admin/**': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
   },
 
   nitro: {

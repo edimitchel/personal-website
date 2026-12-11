@@ -25,6 +25,19 @@ export function routeContentPath(routePath: string) {
   return null
 }
 
+export function pathsFromGithubTree(collection: string, tree: { path?: string, type?: string }[]) {
+  const prefix = `content/${collection}/`
+  return tree.flatMap((item) => {
+    if (item.type !== 'blob' || typeof item.path !== 'string') {
+      return []
+    }
+    if (!item.path.startsWith(prefix) || !item.path.endsWith('.md')) {
+      return []
+    }
+    return [item.path.slice('content/'.length)]
+  }).sort()
+}
+
 export function matchContentFile(input: {
   guessed: string
   guessedExists: boolean

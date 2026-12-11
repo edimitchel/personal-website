@@ -11,7 +11,7 @@ function textOf(node: Node): string {
   if (typeof node === 'string') {
     return node
   }
-  return node.slice(2).map(child => textOf(child)).join('')
+  return (node.slice(2) as Node[]).map(child => textOf(child)).join('')
 }
 
 export type ProseBlock = {
@@ -41,7 +41,7 @@ export async function proseBlocks(markdown: string): Promise<ProseBlock[]> {
         }
         continue
       }
-      walk(node.slice(2))
+      walk(node.slice(2) as Node[])
     }
   }
   walk((document.nodes ?? []) as Node[])

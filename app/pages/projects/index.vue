@@ -49,5 +49,5 @@ useHead(() => ({
 }))
 
 
-defineContentOgImage(project?.ogImage)
+defineContentOgImageFrom(project)
 </script>

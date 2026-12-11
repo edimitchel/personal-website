@@ -107,5 +107,5 @@ defineOgImage('Page', {
   ...(content?.image ? { image: content.image } : {}),
 })
 
-defineContentOgImage(content?.ogImage)
+defineContentOgImageFrom(content)
 </script>

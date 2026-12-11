@@ -54,15 +54,13 @@ const mode = ref<'sign-in' | 'sign-up'>('sign-in')
 const pending = ref(false)
 const formError = ref('')
 
-const schema = computed(() => z.object({
+const schema = z.object({
   email: z.string().email(),
   password: z.string().min(12),
-  ...(mode.value === 'sign-up'
-    ? { bootstrap: z.string().min(1) }
-    : {}),
-}))
+  bootstrap: z.string().optional(),
+})
 
-type Schema = { email: string, password: string, bootstrap?: string }
+type Schema = z.output<typeof schema>
 
 const { data: providerFlags } = await useFetch('/api/admin-auth/providers')
 const signInEmail = useSignIn('email')
@@ -155,6 +153,10 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   const destination = safeRedirect(route.query.redirect)
   try {
     if (mode.value === 'sign-up') {
+      if (!event.data.bootstrap?.trim()) {
+        formError.value = t('admin.auth.notAllowed')
+        return
+      }
       await signUpEmail.execute({
         email: event.data.email,
         password: event.data.password,
@@ -165,7 +167,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           },
         },
       }, {
-        onSuccess: () => navigateTo(destination),
+        onSuccess: () => {
+          void navigateTo(destination)
+        },
       })
       if (signUpEmail.error.value) {
         formError.value = errorText(signUpEmail)
@@ -176,7 +180,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       email: event.data.email,
       password: event.data.password,
     }, {
-      onSuccess: () => navigateTo(destination),
+      onSuccess: () => {
+        void navigateTo(destination)
+      },
     })
     if (signInEmail.error.value) {
       formError.value = errorText(signInEmail)

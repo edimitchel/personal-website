@@ -91,5 +91,5 @@ const formatDate = (date: string) => {
   })
 }
 
-defineContentOgImage(content?.ogImage)
+defineContentOgImageFrom(content)
 </script>

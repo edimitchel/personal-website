@@ -14,7 +14,7 @@ function textOf(node: Node): string {
   if (!isBlock(node)) {
     return ''
   }
-  return node.slice(2).map(child => textOf(child)).join('')
+  return (node.slice(2) as Node[]).map(child => textOf(child)).join('')
 }
 
 function firstHeadingIn(nodes: Node[], tag: string): string {
@@ -25,7 +25,7 @@ function firstHeadingIn(nodes: Node[], tag: string): string {
     if (node[0] === tag) {
       return textOf(node).replace(/\s+/g, ' ').trim()
     }
-    const nested = firstHeadingIn(node.slice(2), tag)
+    const nested = firstHeadingIn(node.slice(2) as Node[], tag)
     if (nested) {
       return nested
     }
