@@ -233,6 +233,6 @@ async function createDraft() {
 }
 
 useHead({
-  title: () => `Admin / ${title.value}`,
+  title: () => `${t('admin.title')} / ${title.value}`,
 })
 </script>

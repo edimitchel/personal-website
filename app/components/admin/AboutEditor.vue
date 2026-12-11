@@ -230,14 +230,14 @@
       </template>
       <template #content>
         <div class="grid gap-3 pt-3">
-          <UFormField label="Mission">
+          <UFormField :label="$t('admin.about.mission')">
             <UTextarea
               v-model="content.mission"
               :rows="3"
               class="w-full"
             />
           </UFormField>
-          <UFormField label="Vision">
+          <UFormField :label="$t('admin.about.vision')">
             <UTextarea
               v-model="content.vision"
               :rows="3"

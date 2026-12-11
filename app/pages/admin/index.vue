@@ -70,6 +70,6 @@ function cardDescription(collection: { count: number, drafts: number }) {
 }
 
 useHead({
-  title: 'Admin',
+  title: () => t('admin.title'),
 })
 </script>

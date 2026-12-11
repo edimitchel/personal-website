@@ -454,6 +454,6 @@ defineShortcuts({
 })
 
 useHead({
-  title: () => `Admin / ${heading.value}`,
+  title: () => `${t('admin.title')} / ${heading.value}`,
 })
 </script>
