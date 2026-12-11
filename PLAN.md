@@ -44,10 +44,10 @@ Deux options viables sur Workers :
 |---|---|---|
 | Source de vérité | les `.md` dans git (Content v3 inchangé) | D1 au runtime, git éventuellement en retard |
 | Visiteurs | attendent le deploy CI (quelques minutes) | instantané si on **arrête le prerender** des pages contenu |
-| Traduction Mistral / prerender incrémental | restent tels quels | à réécrire |
+| Traduction Mistral / prerender incrémental | traduction manuelle (`pnpm translate`), prerender inchangé | à réécrire |
 | Complexité | admin + token GitHub serveur | admin + lecture/écriture D1 + stratégie cache |
 
-**Recommandation : A**, avec brouillons en D1/KV et images en R2. On garde Content v3, la CI `build-translate-deploy.yml` et le prerender. L’admin appelle une API serveur (token GitHub uniquement côté Worker, jamais dans le navigateur) qui commit sur la branche prévue ; la CI déploie. Les brouillons ne sont pas publics tant qu’on n’a pas publié. Option B seulement si la publication publique instantanée redevient non négociable (il faudra alors cesser de pré-rendre `/`, `/articles/*`, `/projects/*`, `/legal`).
+**Recommandation : A**, avec brouillons en D1/KV et images en R2. On garde Content v3, la CI `build-deploy.yml` et le prerender. La traduction automatique Mistral est désactivée en CI (402 Payment Required) ; `pnpm translate` reste disponible à la main. L’admin appelle une API serveur (token GitHub uniquement côté Worker, jamais dans le navigateur) qui commit sur la branche prévue ; la CI déploie. Les brouillons ne sont pas publics tant qu’on n’a pas publié. Option B seulement si la publication publique instantanée redevient non négociable (il faudra alors cesser de pré-rendre `/`, `/articles/*`, `/projects/*`, `/legal`).
 
 Auth admin (étape dédiée) : **Cloudflare Access** devant `/admin` (zéro code métier) + token GitHub côté serveur. Alternative : OAuth GitHub session, plus de code à maintenir.
 

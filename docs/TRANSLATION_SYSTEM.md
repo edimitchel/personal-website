@@ -2,7 +2,9 @@
 
 ## Overview
 
-This project includes a comprehensive AI-powered translation system that automatically translates English content to French using Mistral AI's Codestral model. The system is designed for technical content with specialized terminology and maintains high translation quality through context-aware prompts and metadata tracking.
+This project includes an AI-powered translation script that translates English content to French using Mistral AI's Codestral model. The system is designed for technical content with specialized terminology and maintains high translation quality through context-aware prompts and metadata tracking.
+
+Automatic translation in GitHub Actions is disabled. A Mistral `402 Payment Required` response was failing the production deploy. Run `pnpm translate` locally when a French version needs updating.
 
 ## Architecture
 
@@ -29,10 +31,9 @@ This project includes a comprehensive AI-powered translation system that automat
    - Draft support for review workflow
    - Separate collections for each language
 
-4. **GitHub Actions Workflow** (`.github/workflows/translate-content.yml`)
-   - Automatic translation on content changes
-   - Commit message keyword triggers
-   - PR comments with translation summaries
+4. **CI** (`.github/workflows/build-deploy.yml`)
+   - Builds and deploys only
+   - Does not call the translation script
 
 ## Features
 
@@ -48,8 +49,7 @@ This project includes a comprehensive AI-powered translation system that automat
 - **Change detection**: Content hashing to detect source updates
 
 ### ✅ Automation
-- **CI/CD integration**: Automatic translation on content changes
-- **Keyword triggers**: Force translation via commit messages
+- **Manual runs**: `pnpm translate` locally; CI does not translate
 - **Rate limiting**: Respects API limits with delays
 - **Error handling**: Retry logic and comprehensive error reporting
 
@@ -66,7 +66,7 @@ pnpm translate all
 # Translate single file
 pnpm translate single content/articles/my-post.md
 
-# Translate changed files (used by CI/CD)
+# Translate changed files
 pnpm translate changed content/articles/post1.md content/projects/project1.md
 
 # Force retranslation (ignores current status)
@@ -83,34 +83,15 @@ pnpm translate list articles
 pnpm translate status
 ```
 
-### Commit Message Keywords
-
-Trigger forced translation of all content by including keywords in commit messages:
-
-```bash
-git commit -m "Update content [translate]"
-git commit -m "Major changes [retranslate]"
-git commit -m "New glossary [force-translate]"
-git commit -m "translate:force - Updated context"
-```
-
-**Supported keywords** (case insensitive):
-- `[translate]`
-- `[retranslate]`
-- `[force-translate]`
-- `translate:force`
-- `retranslate`
-
 ### Translation Workflow
 
 1. **Create/Update English Content**
    - Write content in `content/articles/` or `content/projects/`
    - Commit changes normally
 
-2. **Automatic Translation**
-   - GitHub Actions detects changes
-   - Translates new/changed files automatically
-   - Creates draft translations in `content/fr/`
+2. **Translate locally**
+   - Run `pnpm translate single <file>` (or `pnpm translate all`)
+   - Draft translations are written under `content/*/fr/`
 
 3. **Review Process**
    - Review translations in dev/preview mode
@@ -134,13 +115,6 @@ MISTRAL_API_KEY=your_mistral_api_key_here
 TRANSLATOR_NAME="Your Name"
 REVIEWER_NAME="Reviewer Name"
 ```
-
-### GitHub Secrets
-
-Add these secrets to your GitHub repository:
-
-- `MISTRAL_API_KEY`: Your Mistral AI API key
-- `GITHUB_TOKEN`: Automatically provided by GitHub Actions
 
 ### Translation Context
 
@@ -181,25 +155,18 @@ draft: true  # Hidden in production until published
 3. Use force translation sparingly (API costs)
 4. Monitor translation status regularly
 
-### CI/CD Integration
-1. Set up Mistral API key in GitHub secrets
-2. Test workflow with small changes first
-3. Monitor GitHub Actions logs for errors
-4. Use commit keywords for bulk retranslation
-
 ## Troubleshooting
 
 ### Common Issues
 
-**Translation not triggered**
+**Translation not updated**
+- CI does not translate. Run `pnpm translate` locally.
 - Check if files are in correct paths (`content/articles/`, `content/projects/`)
-- Verify GitHub Actions workflow is enabled
-- Check MISTRAL_API_KEY is set correctly
+- Check `MISTRAL_API_KEY` is set in the local environment
 
 **API errors**
-- Verify API key is valid and has credits
+- Verify API key is valid and has credits (`402` means the Mistral account needs payment)
 - Check rate limiting (2-second delays between calls)
-- Review API response in GitHub Actions logs
 
 **TypeScript errors**
 - Run `pnpm install` to ensure dependencies are installed
@@ -213,10 +180,9 @@ draft: true  # Hidden in production until published
 
 ### Getting Help
 
-1. Check GitHub Actions logs for detailed error messages
-2. Run translation commands locally for debugging
-3. Review translation context and glossary
-4. Test with single files before batch operations
+1. Run translation commands locally for debugging
+2. Review translation context and glossary
+3. Test with single files before batch operations
 
 ## API Costs
 
@@ -227,11 +193,6 @@ draft: true  # Hidden in production until published
 
 ## Security
 
-- API keys stored as GitHub secrets
+- API keys stay in the local environment (`.env`, see `.env.example`), never in git
 - No sensitive data in translation prompts
 - Rate limiting prevents API abuse
-- Bot detection prevents infinite loops
-
----
-
-🎉 **Your AI translation system is ready!** Start by creating some English content and watch it get automatically translated to French.
