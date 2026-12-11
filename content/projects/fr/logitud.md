@@ -26,7 +26,7 @@ technologies:
   - rrule
   - Vitest
 authors: []
-image: /images/projects/logitud/caption.png
+image: /images/projects/logitud/mark.png
 url: 'https://www.logitud.fr'
 relatedArticleSlug: training-nuxt-interactive-platform
 original_slug: logitud

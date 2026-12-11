@@ -186,7 +186,7 @@
     </section>
 
     <section
-      class="enterprise-section border-y-[5px] border-tone py-4 rounded-[5px] bg-linear-to-b from-paper to-tone-400 p-2"
+      class="enterprise-section border-y-[5px] border-tone py-4 rounded-[5px] bg-tone-100 p-2"
     >
       <h2 class="text-2xl font-bold my-2 text-center text-ink">
         {{ $t('enterprise_purposes') }}
@@ -194,30 +194,30 @@
       <div class="flex flex-col p-2 gap-6 text-balance">
         <slot name="enterprise">
           <div>
-            <h4 class="text-2xl font-semibold m-0 mb-2">
+            <h4 class="text-2xl font-semibold m-0 mb-2 text-ink">
               Mission
             </h4>
-            <p class="text-tone-600 text-balance leading-relaxed m-0">
+            <p class="text-tone-800 text-balance leading-relaxed m-0">
               {{ enterprise?.mission }}
             </p>
           </div>
           <div>
-            <h4 class="text-2xl font-semibold m-0 mb-2">
+            <h4 class="text-2xl font-semibold m-0 mb-2 text-ink">
               Vision
             </h4>
-            <p class="text-tone-600 text-balance leading-relaxed m-0">
+            <p class="text-tone-800 text-balance leading-relaxed m-0">
               {{ enterprise?.vision }}
             </p>
           </div>
           <div>
-            <h4 class="text-2xl font-semibold m-0 mb-2">
+            <h4 class="text-2xl font-semibold m-0 mb-2 text-ink">
               Services
             </h4>
             <div class="grid grid-rows-3 gap-2">
               <div
                 v-for="service in enterprise?.services"
                 :key="service.name"
-                class="bg-tone/20 rounded-lg flex"
+                class="bg-tone-200 text-ink rounded-lg flex items-start gap-3 p-3"
               >
                 <div class="text-2xl w-10 grow-0 shrink-0">
                   <UIcon
@@ -229,10 +229,10 @@
                   </template>
                 </div>
                 <div>
-                  <h5 class="font-semibold">
+                  <h5 class="font-semibold text-ink">
                     {{ service.name }}
                   </h5>
-                  <p class="text-sm text-tone-600 m-0 text-balance sm:pr-20">
+                  <p class="text-sm text-tone-800 m-0 text-balance sm:pr-20">
                     {{ service.description }}
                   </p>
                 </div>

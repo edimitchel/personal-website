@@ -1,9 +1,9 @@
 <template>
   <span 
     :class="badgeClasses"
-    class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium"
+    class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium"
   >
-    <UIcon :name="iconClass" class="mr-1 size-3" />
+    <UIcon :name="iconName" class="size-3.5 shrink-0" />
     {{ typeLabel }}
   </span>
 </template>
@@ -36,16 +36,22 @@ const typeConfig = computed(() => {
         classes: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
         icon: 'i-heroicons-device-phone-mobile'
       }
+    case 'website':
+      return {
+        label: t('project.types.website'),
+        classes: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200',
+        icon: 'i-heroicons-globe-alt'
+      }
     case 'static':
       return {
         label: t('project.types.static'),
-        classes: 'bg-tone-100 text-tone-800 dark:bg-tone-900/30 dark:text-tone-300',
+        classes: 'bg-tone-300 text-tone-900',
         icon: 'i-heroicons-document'
       }
     default:
       return {
         label: props.type,
-        classes: 'bg-tone-100 text-tone-800 dark:bg-tone-900/30 dark:text-tone-300',
+        classes: 'bg-tone-300 text-tone-900',
         icon: 'i-heroicons-tag'
       }
   }
@@ -53,5 +59,5 @@ const typeConfig = computed(() => {
 
 const typeLabel = computed(() => typeConfig.value.label)
 const badgeClasses = computed(() => typeConfig.value.classes)
-const iconClass = computed(() => typeConfig.value.icon)
+const iconName = computed(() => typeConfig.value.icon)
 </script>

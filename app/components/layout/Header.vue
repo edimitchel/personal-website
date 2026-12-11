@@ -117,7 +117,8 @@
           >
             <NuxtLinkLocale
               :to="item.path"
-              :class="item.class"
+              :class="[item.class, { 'router-link-active': isSectionActive(item.path) }]"
+              :aria-current="isSectionActive(item.path) ? 'page' : undefined"
             >
               {{ item.name }}
             </NuxtLinkLocale>
@@ -165,6 +166,16 @@ const mode = useColorMode()
 const contactVisible = ref(false)
 
 const store = layoutStore()
+
+const route = useRoute()
+const localePath = useLocalePath()
+
+function isSectionActive(path: string) {
+  const current = route.path.replace(/\/+$/, '') || '/'
+  const target = localePath(path).replace(/\/+$/, '') || '/'
+  if (path === '/') return current === target
+  return current === target || current.startsWith(`${target}/`)
+}
 
 const props = defineProps<{
   links?: { path: string, class?: string, name: string }[]
@@ -262,6 +273,7 @@ const { isLoading: pulse } = useLoadingIndicator()
   width: 150px;
   min-width: 150px;
   height: 150px;
+  flex-shrink: 0;
   border-radius: 100%;
   cursor: pointer;
   z-index: 100;
@@ -302,6 +314,7 @@ const { isLoading: pulse } = useLoadingIndicator()
 
 .titles {
   height: 60px;
+  flex-shrink: 0;
   z-index: -1;
   position: relative;
   width: 600px;
@@ -347,12 +360,14 @@ const { isLoading: pulse } = useLoadingIndicator()
   }
 }
 
-.background {
+.header :deep(.side-shadow.background) {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   z-index: -1;
+  margin: 0;
+  max-width: none;
 }
 
 .navigation {

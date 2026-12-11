@@ -165,7 +165,8 @@ circle {
 .side-shadow {
   max-width: 700px;
   margin: 0 auto;
-  position: relative;
+  position: absolute;
+  inset: 0 0 auto;
 
   clip-path: ellipse(319px 100% at 50% -24%);
   backdrop-filter: blur(4px);

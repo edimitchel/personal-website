@@ -17,7 +17,7 @@ Le détail des étapes et les décisions (UnoCSS, UEditor, persistance) est dans
 - @nuxthub/core (bindings D1 `DB`, KV `KV`/`CACHE`, R2 `BLOB` déjà dans `wrangler.jsonc`)
 - UnoCSS (presetWind4) **en cours de remplacement** par Nuxt UI + Tailwind CSS v4 — ne pas rajouter de dépendances UnoCSS
 - Contenu : Markdown dans `content/pages|articles|projects` (FR dans `…/fr/`)
-- CI : `.github/workflows/build-deploy.yml` (build, preview `website-preview` sur PR, `wrangler deploy` sur `main`)
+- CI : `.github/workflows/build-deploy.yml` (build, preview `website-preview` sur PR, `wrangler deploy` sur `main`). La traduction Mistral n’est plus lancée par la CI.
 
 ## Commandes
 

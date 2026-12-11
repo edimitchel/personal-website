@@ -3,14 +3,20 @@
     <div class="carousel absolute overflow-hidden inset-x-0 py-4 mb-4 w-full" :style="{
       maxWidth: maxWidth ? `${maxWidth}px` : '100%'
     }">
-      <div class="relative mb-6 w-full min-h-[170px]" v-on="sliderEvents">
+      <div
+        class="relative mb-6 w-full min-h-[170px] touch-pan-y"
+        v-on="sliderEvents"
+        @touchstart.passive="onTouchStart"
+        @touchend="onTouchEnd"
+        @touchcancel="onTouchCancel"
+      >
         <div v-if="!isInitialized" class="absolute inset-0 flex items-center justify-center text-center">
           <div class="text-tone-600 animate-pulse">{{ $t('carousel.loading') }}...</div>
         </div>
         <Motion v-if="isInitialized" tag="div" class="flex" drag="x" :dragConstraints="dragConstraints" :style="{
           gap: `${GAP}px`,
           x: motionX,
-        }" @dragEnd="handleDragEnd"
+        }" @dragStart="onDragStart" @dragEnd="handleDragEnd"
           :animate="{ x: -(currentIndex * trackItemOffset) + (viewportWidth / 2 - (itemWidth) / 2) }"
           :transition="SPRING_OPTIONS">
           <Motion v-for="(item, index) in items" :key="index" tag="div" :class="[
@@ -82,7 +88,7 @@ export interface CarouselProps {
 import { Motion, useMotionValue } from 'motion-v';
 import { useTemplateRef } from 'vue';
 
-const DRAG_BUFFER = 0;
+const SWIPE_THRESHOLD = 48;
 const VELOCITY_THRESHOLD = 500;
 const GAP = 16;
 const SPRING_OPTIONS = { type: 'spring' as const, stiffness: 300, damping: 30, bounce: 0 };
@@ -135,19 +141,60 @@ interface DragInfo {
   velocity: { x: number; y: number };
 }
 
-const handleDragEnd = (event: Event, info: DragInfo) => {
-  const offset = info.offset.x;
-  const velocity = info.velocity.x;
+let swipeStartX = 0
+let swipeStartY = 0
+let swipeHandled = false
 
-  if (offset < -DRAG_BUFFER || velocity < -VELOCITY_THRESHOLD) {
-    // Move to next item, but don't go beyond the last item
-    currentIndex.value = Math.min(currentIndex.value + 1, props.items.length - 1);
-  } else if (offset > DRAG_BUFFER || velocity > VELOCITY_THRESHOLD) {
-    // Move to previous item, but don't go below 0
-    currentIndex.value = Math.max(currentIndex.value - 1, 0);
+function stepCarousel(direction: 1 | -1) {
+  if (swipeHandled || props.items.length === 0) return
+  const next = direction > 0
+    ? Math.min(currentIndex.value + 1, props.items.length - 1)
+    : Math.max(currentIndex.value - 1, 0)
+  if (next === currentIndex.value) return
+  swipeHandled = true
+  currentIndex.value = next
+  stopAutoplay()
+}
+
+function onTouchStart(event: TouchEvent) {
+  const touch = event.changedTouches[0]
+  if (!touch) return
+  swipeStartX = touch.clientX
+  swipeStartY = touch.clientY
+  swipeHandled = false
+}
+
+function onTouchEnd(event: TouchEvent) {
+  const touch = event.changedTouches[0]
+  if (!touch) return
+  const dx = touch.clientX - swipeStartX
+  const dy = touch.clientY - swipeStartY
+  if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) < Math.abs(dy)) return
+  if (event.cancelable) event.preventDefault()
+  stepCarousel(dx < 0 ? 1 : -1)
+}
+
+function onTouchCancel() {
+  swipeHandled = false
+}
+
+function onDragStart(event: Event) {
+  if ('pointerType' in event && (event as PointerEvent).pointerType === 'touch') return
+  swipeHandled = false
+}
+
+const handleDragEnd = (event: Event, info: DragInfo) => {
+  if (swipeHandled) return
+  if ('pointerType' in event && (event as PointerEvent).pointerType === 'touch') return
+  const offset = info.offset.x
+  const velocity = info.velocity.x
+
+  if (offset < -SWIPE_THRESHOLD || velocity < -VELOCITY_THRESHOLD) {
+    stepCarousel(1)
+  } else if (offset > SWIPE_THRESHOLD || velocity > VELOCITY_THRESHOLD) {
+    stepCarousel(-1)
   }
-  stopAutoplay();
-};
+}
 
 const startAutoplay = () => {
   if (props.autoplay) {
