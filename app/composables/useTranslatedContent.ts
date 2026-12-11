@@ -44,19 +44,35 @@ export default async function useTranslatedContent<
 
     const { data } = await useAsyncData(`${name}-${locale.value}`, async (nuxtApp) => {
         // The collection already returns the active locale and falls back to English.
-        const contents = await query.all()
+        const contents = (await query.all() ?? []) as ContentT[]
+        const active = locale.value
+        const matched = contents.filter((item) => {
+            const itemLocale = 'locale' in item && typeof item.locale === 'string' ? item.locale : undefined
+            return !itemLocale || itemLocale === active
+        })
 
-        if (!contents?.length) {
-            return { content: null, isTranslated: false }
+        if (!matched.length) {
+            const sample = contents[0]
+            const stem = String(sample?.stem ?? '')
+            const collection = stem.split('/')[0]
+            let isTranslated = false
+            if (sample && (collection === 'pages' || collection === 'articles' || collection === 'projects')) {
+                const locales = await nuxtApp.runWithContext(() => queryCollectionLocales(collection, stem))
+                isTranslated = locales.some(entry => entry.locale !== active)
+            }
+            if (transform) {
+                return transform({ content: [] as ContentT[], isTranslated })
+            }
+            return { content: null, isTranslated }
         }
 
-        const result = { content: contents as ContentT[], isTranslated: false }
+        const result = { content: matched, isTranslated: false }
 
         if (transform) {
             return transform(result)
         }
 
-        const item = contents[0] as ContentT
+        const item = matched[0] as ContentT
         const collection = String(item.stem ?? '').split('/')[0]
         let isTranslated = false
         if (collection === 'pages' || collection === 'articles' || collection === 'projects') {
