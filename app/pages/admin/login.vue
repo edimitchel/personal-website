@@ -54,12 +54,15 @@ const mode = ref<'sign-in' | 'sign-up'>('sign-in')
 const pending = ref(false)
 const formError = ref('')
 
-const schema = z.object({
+const schema = computed(() => z.object({
   email: z.string().email(),
   password: z.string().min(12),
-})
+  ...(mode.value === 'sign-up'
+    ? { bootstrap: z.string().min(1) }
+    : {}),
+}))
 
-type Schema = z.output<typeof schema>
+type Schema = { email: string, password: string, bootstrap?: string }
 
 const { data: providerFlags } = await useFetch('/api/admin-auth/providers')
 const signInEmail = useSignIn('email')
@@ -84,6 +87,15 @@ const fields = computed<AuthFormField[]>(() => [
     required: true,
     autocomplete: mode.value === 'sign-in' ? 'current-password' : 'new-password',
   },
+  ...(mode.value === 'sign-up'
+    ? [{
+        name: 'bootstrap',
+        type: 'password' as const,
+        label: t('admin.auth.bootstrap'),
+        required: true,
+        autocomplete: 'off',
+      }]
+    : []),
 ])
 
 const providers = computed(() => {
@@ -147,6 +159,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         email: event.data.email,
         password: event.data.password,
         name: event.data.email.split('@')[0] || 'Admin',
+        fetchOptions: {
+          headers: {
+            'x-admin-bootstrap': event.data.bootstrap ?? '',
+          },
+        },
       }, {
         onSuccess: () => navigateTo(destination),
       })

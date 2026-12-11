@@ -114,6 +114,7 @@
       "password": "Password",
       "description": "Only the address allowed on the server can create an account.",
       "createAccount": "Create the account",
+      "bootstrap": "Creation secret",
       "haveAccount": "I already have an account",
       "or": "or",
       "github": "Continue with GitHub",

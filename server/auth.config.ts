@@ -1,9 +1,10 @@
 import { APIError } from 'better-auth/api'
 import { defineServerAuth } from '@nuxtjs/better-auth/config'
-import { isAllowedAdminEmail } from '~~/shared/admin/auth'
+import { bootstrapMatches, isAllowedAdminEmail } from '~~/shared/admin/auth'
 
 export default defineServerAuth((ctx) => {
   const adminEmail = String(ctx.runtimeConfig.adminEmail ?? '')
+  const bootstrapToken = String(ctx.runtimeConfig.adminBootstrapToken ?? '')
   const extraOrigins = String(ctx.runtimeConfig.authTrustedOrigins ?? '')
     .split(',')
     .map(origin => origin.trim())
@@ -30,11 +31,23 @@ export default defineServerAuth((ctx) => {
     databaseHooks: {
       user: {
         create: {
-          before: async (user) => {
+          before: async (user, context) => {
             if (!isAllowedAdminEmail(String(user.email ?? ''), adminEmail)) {
               throw new APIError('FORBIDDEN', {
                 message: 'This account cannot be created.',
               })
+            }
+            const request = context && 'request' in context ? context.request : undefined
+            const url = request instanceof Request ? request.url : ''
+            if (url.includes('/sign-up/email')) {
+              const provided = request instanceof Request
+                ? request.headers.get('x-admin-bootstrap') ?? ''
+                : ''
+              if (!bootstrapMatches(provided, bootstrapToken)) {
+                throw new APIError('FORBIDDEN', {
+                  message: 'This account cannot be created.',
+                })
+              }
             }
             return { data: user }
           },

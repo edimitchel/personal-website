@@ -8,6 +8,7 @@ STUDIO_GITHUB_CLIENT_SECRET=
 # Local `nuxt dev` runs without it. Do not put a real secret in this example.
 # NUXT_APP_SECRET=
 # NUXT_ADMIN_EMAIL=
+# NUXT_ADMIN_BOOTSTRAP_TOKEN=
 # NUXT_PUBLIC_SITE_URL=https://micheledighoffer.fr
 # NUXT_GITHUB_OAUTH_CLIENT_ID=
 # NUXT_GITHUB_OAUTH_CLIENT_SECRET=

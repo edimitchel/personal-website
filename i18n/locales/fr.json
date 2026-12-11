@@ -112,6 +112,7 @@
       "signOut": "Se déconnecter",
       "email": "Adresse",
       "password": "Mot de passe",
+      "bootstrap": "Secret de création",
       "description": "Seul le compte autorisé sur le serveur peut être créé.",
       "createAccount": "Créer le compte",
       "haveAccount": "J'ai déjà un compte",

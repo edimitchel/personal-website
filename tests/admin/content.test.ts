@@ -4,7 +4,7 @@ import { inspectHeading } from '../../shared/admin/heading'
 import { untranslatedParagraphs, type ProseBlock } from '../../shared/admin/paragraphs'
 import { fileStemFromPath, localeState, pathForLocale } from '../../shared/admin/locales'
 import { routeContentPath } from '../../shared/site/route-content'
-import { isAllowedAdminEmail } from '../../shared/admin/auth'
+import { bootstrapMatches, isAllowedAdminEmail, sessionIsAdmin } from '../../shared/admin/auth'
 import { decidePublish, isAdminApiPath, isAdminPath, parseContentPath } from '../../shared/admin/paths'
 
 describe('admin content paths', () => {
@@ -52,6 +52,22 @@ describe('admin content paths', () => {
     expect(isAllowedAdminEmail('other@example.test', 'michel@example.test')).toBe(false)
     expect(isAllowedAdminEmail('michel@example.test', '  ')).toBe(false)
     expect(isAllowedAdminEmail('', 'michel@example.test')).toBe(false)
+  })
+
+  it('keeps a session only when the email still matches the allowlist', () => {
+    expect(sessionIsAdmin('michel@example.test', 'michel@example.test')).toBe(true)
+    expect(sessionIsAdmin('old@example.test', 'michel@example.test')).toBe(false)
+    expect(sessionIsAdmin(null, 'michel@example.test')).toBe(false)
+    expect(sessionIsAdmin('michel@example.test', '')).toBe(false)
+  })
+
+  it('accepts the bootstrap secret only when it matches exactly', () => {
+    expect(bootstrapMatches('secret-value', 'secret-value')).toBe(true)
+    expect(bootstrapMatches(' secret-value ', 'secret-value')).toBe(true)
+    expect(bootstrapMatches('secret-valuE', 'secret-value')).toBe(false)
+    expect(bootstrapMatches('secret-value', '')).toBe(false)
+    expect(bootstrapMatches('', 'secret-value')).toBe(false)
+    expect(bootstrapMatches('short', 'secret-value')).toBe(false)
   })
 })
 

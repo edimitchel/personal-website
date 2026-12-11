@@ -100,6 +100,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     githubToken: '',
     adminEmail: '',
+    adminBootstrapToken: '',
     authTrustedOrigins: '',
     githubOauth: {
       clientId: '',
