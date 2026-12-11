@@ -29,6 +29,7 @@
       v-model="form"
       v-model:extras="extras"
       :fields="visibleFields"
+      :locale="locale"
     />
     <p
       v-if="hasAbout && !documentTitle.trim()"
@@ -37,17 +38,25 @@
       {{ $t('admin.missingTitle') }}
     </p>
   </div>
-  <AdminContentEditor v-model="body" />
+  <AdminContentEditor
+    v-if="!hideEditor"
+    v-model="body"
+    :reset-key="resetKey"
+  />
 </template>
 
 <script setup lang="ts">
 import type { ContentField } from '~~/shared/admin/collections'
+import type { ContentLocale } from '~~/shared/admin/locales'
 
 const props = defineProps<{
   hasAbout: boolean
   laterHeading: string
   recordedTitle: string
   fields?: ContentField[]
+  hideEditor?: boolean
+  locale: ContentLocale
+  resetKey?: number
 }>()
 
 const visibleFields = computed(() => {

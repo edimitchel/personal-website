@@ -215,6 +215,39 @@ async function logout() {
   padding: 0.125rem;
   border: 1px solid var(--admin-line);
   border-radius: 0.375rem;
+  background: var(--ui-bg-accented);
+}
+
+.admin-segment-item {
+  display: inline-flex;
+  height: 1.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline: 0.5rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--admin-muted);
+  font-size: 0.8125rem;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.admin-segment-item:hover:not(.is-active) {
+  color: var(--ui-text);
+}
+
+.admin-segment-item:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 1px;
+}
+
+.admin-segment-item.is-active {
+  background: var(--ui-bg);
+  color: var(--ui-text-highlighted);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--admin-line), 0 1px 2px color-mix(in srgb, #000 10%, transparent);
 }
 
 .admin-sep {

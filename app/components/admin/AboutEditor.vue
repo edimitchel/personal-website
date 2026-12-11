@@ -274,6 +274,7 @@
     <p class="text-muted text-sm">
       {{ $t('admin.about.experiences') }}
     </p>
+    <ProjectSlider />
   </div>
 </template>
 

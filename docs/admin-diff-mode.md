@@ -19,8 +19,8 @@ Aujourd’hui la flèche entre les colonnes envoie tout le markdown français au
 Le mode diff est un état du mode « Deux langues », pas un quatrième bouton.
 
 - Les deux fichiers ont la même forme : on garde les deux éditeurs actuels.
-- Il y a au moins un bloc manquant ou un type différent : le corps passe en liste d’écarts. Les métadonnées restent le formulaire, déjà aligné par clé.
-- Le fichier cible n’existe pas : on ouvre directement cette liste. Il n’y a pas encore d’éditeur à montrer.
+- Il y a au moins un bloc manquant ou un type différent : les deux éditeurs restent. La proposition est une pastille posée sur le passage source, pas un bandeau sous les colonnes.
+- Le fichier cible n’existe pas, ou son corps est vide : on ne déplie pas la liste. Les deux éditeurs restent. Une pastille, en bas de la colonne vide, propose de traduire l’ensemble. Elle ne couvre pas l’écran.
 
 La flèche va du français vers l’anglais, comme aujourd’hui. Pas l’inverse dans cette spec.
 
@@ -75,7 +75,7 @@ On n’aligne pas par le texte du titre. « Objectifs » et « Objectives » ne 
 | Même genre | les deux textes | suggestion du fragment, ou modale si plusieurs fragments |
 | Type différent | les deux blocs, marqués comme conflit | ouvre la modale, n’écrit rien tant que le choix n’est pas fait |
 
-Un fichier anglais absent est une suite d’insertions, plus les champs vides. Ce n’est pas un éditeur blanc.
+Un fichier anglais absent reste une suite d’insertions pour l’alignement, mais l’écran ne les affiche pas. La pastille « Tout traduire » écrit la suggestion dans l’éditeur vide. Rien n’est enregistré tant que ce brouillon n’est pas sauvé.
 
 ## Modale
 

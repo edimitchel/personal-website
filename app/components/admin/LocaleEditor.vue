@@ -8,6 +8,9 @@
     :later-heading="laterHeading"
     :recorded-title="recordedTitle"
     :fields="fields"
+    :hide-editor="hideEditor"
+    :locale="contentLocale"
+    :reset-key="resetKey"
   />
 </template>
 
@@ -15,24 +18,31 @@
 import type { ContentField } from '~~/shared/admin/collections'
 import { isContentCollection } from '~~/shared/admin/collections'
 import { splitFrontmatter } from '~~/shared/admin/document'
+import { localeFromContentPath } from '~~/shared/admin/articles'
 import { inspectHeading } from '~~/shared/admin/heading'
 
 const props = defineProps<{
   collection: string
   path: string
   fields?: ContentField[]
+  hideEditor?: boolean
+  resetKey?: number
 }>()
 
 const markdown = defineModel<string>('markdown', { default: '' })
 const doc = defineModel<Record<string, unknown>>('doc', { default: () => ({}) })
+const extrasText = defineModel<string>('extras', { default: '{}' })
+const emit = defineEmits<{
+  loaded: [markdown: string]
+}>()
 const documentTitle = ref('')
 const laterHeading = ref('')
 const recordedTitle = ref('')
 const body = ref('')
 const form = ref<Record<string, unknown>>({})
-const extrasText = ref('{}')
 const applying = ref(false)
 const hasAbout = computed(() => /::about\b/i.test(body.value))
+const contentLocale = computed(() => localeFromContentPath(props.path))
 
 const { data } = await useFetch('/api/admin/document', {
   query: computed(() => ({
@@ -73,6 +83,7 @@ watch(data, async (document) => {
   markdown.value = composed()
   doc.value = { ...form.value, title: documentTitle.value }
   applying.value = false
+  emit('loaded', markdown.value)
 }, { immediate: true })
 
 watch(body, async (value) => {
@@ -107,11 +118,17 @@ watch(markdown, async (value) => {
   if (applying.value || value === composed()) {
     return
   }
+  if (!value.trim() && (documentTitle.value.trim() || body.value.trim())) {
+    return
+  }
   applying.value = true
   const heading = await inspectHeading(value)
   documentTitle.value = heading.title || documentTitle.value
   body.value = heading.title ? heading.rest : value
-  markdown.value = composed()
+  const next = composed()
+  if (next !== value) {
+    markdown.value = next
+  }
   applying.value = false
 })
 </script>

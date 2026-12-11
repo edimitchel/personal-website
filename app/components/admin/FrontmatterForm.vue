@@ -6,7 +6,8 @@
       :key="field.key"
       v-model="model"
       :field="field"
-      :class="field.kind === 'text' ? 'is-wide' : undefined"
+      :locale="locale"
+      :class="field.kind === 'text' || field.kind === 'article' ? 'is-wide' : undefined"
     />
     </div>
   </div>
@@ -14,9 +15,11 @@
 
 <script setup lang="ts">
 import type { ContentField } from '~~/shared/admin/collections'
+import type { ContentLocale } from '~~/shared/admin/locales'
 
 const props = defineProps<{
   fields: ContentField[]
+  locale: ContentLocale
 }>()
 
 const model = defineModel<Record<string, unknown>>({ required: true })

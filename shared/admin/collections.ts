@@ -6,7 +6,7 @@ export const projectTypes = ['application', 'website', 'consulting', 'experience
 
 export const projectStatuses = ['published', 'draft', 'stand by', 'completed', 'closed', 'private'] as const
 
-export type FieldKind = 'string' | 'text' | 'boolean' | 'list' | 'enum' | 'date'
+export type FieldKind = 'string' | 'text' | 'boolean' | 'list' | 'enum' | 'date' | 'article'
 
 export type ContentField = {
   key: string
@@ -61,7 +61,7 @@ const projectFields: ContentField[] = [
   { key: 'date', labelKey: 'admin.fields.date', kind: 'string' },
   { key: 'duration', labelKey: 'admin.fields.duration', kind: 'string' },
   { key: 'slug', labelKey: 'admin.fields.slug', kind: 'string' },
-  { key: 'relatedArticleSlug', labelKey: 'admin.fields.relatedArticle', kind: 'string' },
+  { key: 'relatedArticleSlug', labelKey: 'admin.fields.relatedArticle', kind: 'article' },
   { key: 'authors', labelKey: 'admin.fields.authors', kind: 'list' },
   { key: 'draft', labelKey: 'admin.fields.draft', kind: 'boolean' },
 ]

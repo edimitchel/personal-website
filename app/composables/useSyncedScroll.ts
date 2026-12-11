@@ -1,6 +1,14 @@
 import type { ComputedRef } from 'vue'
 
+function isHtmlElement(value: unknown): value is HTMLElement {
+  return typeof HTMLElement !== 'undefined' && value instanceof HTMLElement
+}
+
 export function useSyncedScroll(targets: ComputedRef<Array<HTMLElement | null | undefined>>) {
+  if (import.meta.server) {
+    return
+  }
+
   let frame = 0
 
   function onScroll(event: Event) {
@@ -8,7 +16,7 @@ export function useSyncedScroll(targets: ComputedRef<Array<HTMLElement | null | 
       return
     }
     const source = event.currentTarget
-    if (!(source instanceof HTMLElement)) {
+    if (!isHtmlElement(source)) {
       return
     }
     const max = source.scrollHeight - source.clientHeight
@@ -30,7 +38,7 @@ export function useSyncedScroll(targets: ComputedRef<Array<HTMLElement | null | 
   }
 
   watch(targets, (list, _, onCleanup) => {
-    const live = list.filter((element): element is HTMLElement => element instanceof HTMLElement)
+    const live = list.filter(isHtmlElement)
     for (const element of live) {
       element.addEventListener('scroll', onScroll, { passive: true })
     }

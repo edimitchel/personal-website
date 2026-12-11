@@ -16,6 +16,16 @@ export default defineServerAuth((ctx) => {
     : undefined
 
   return {
+    session: {
+      expiresIn: 60 * 60 * 24 * 30,
+      updateAge: 60 * 60 * 24,
+      cookieCache: {
+        enabled: false,
+      },
+    },
+    advanced: {
+      useSecureCookies: !import.meta.dev,
+    },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 12,

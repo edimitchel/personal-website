@@ -5,7 +5,8 @@ import Database from 'better-sqlite3'
 import { displayTitle, illustrationFromFrontmatter, mergeFrontmatter, splitFrontmatter } from '../../shared/admin/document'
 import { inspectHeading } from '../../shared/admin/heading'
 import { untranslatedParagraphs, type ProseBlock } from '../../shared/admin/paragraphs'
-import { fileStemFromPath, groupByLocale, localeState, pathForLocale } from '../../shared/admin/locales'
+import { articleChoices } from '../../shared/admin/articles'
+import { fileStemFromPath, groupByLocale, localeState, pathForLocale, type ListedDocument } from '../../shared/admin/locales'
 import { matchContentFile, pathsFromGithubTree, routeContentPath } from '../../shared/site/route-content'
 import { selectLiveMarkdown } from '../../shared/site/live-content'
 import { bootstrapMatches, isAllowedAdminEmail, sessionIsAdmin } from '../../shared/admin/auth'
@@ -278,9 +279,9 @@ describe('admin frontmatter merge', () => {
 
   it('lists one document for both languages and flags a missing translation', () => {
     const documents = groupByLocale('pages', [
-      { path: 'pages/blog.md', title: 'Blog', description: 'Ideas', image: '', hasDraft: false, hasPublished: true },
-      { path: 'pages/fr/blog.md', title: 'Blog', description: 'Idées', image: '', hasDraft: true, hasPublished: true },
-      { path: 'pages/fr/legal.md', title: 'Mentions légales', description: '', image: '/images/legal.png', hasDraft: false, hasPublished: true },
+      { path: 'pages/blog.md', title: 'Blog', description: 'Ideas', image: '', slug: 'blog', hasDraft: false, hasPublished: true },
+      { path: 'pages/fr/blog.md', title: 'Blog', description: 'Idées', image: '', slug: 'blog', hasDraft: true, hasPublished: true },
+      { path: 'pages/fr/legal.md', title: 'Mentions légales', description: '', image: '/images/legal.png', slug: 'mentions-legales', hasDraft: false, hasPublished: true },
     ])
 
     expect(documents.map(document => document.stem)).toEqual(['blog', 'legal'])
@@ -291,6 +292,65 @@ describe('admin frontmatter merge', () => {
     expect(legal?.path).toBe('pages/fr/legal.md')
     expect(legal?.locales.find(locale => locale.locale === 'en')?.exists).toBe(false)
     expect(legal?.image).toBe('/images/legal.png')
+    expect(legal?.locales.find(locale => locale.locale === 'fr')?.slug).toBe('mentions-legales')
+  })
+
+  it('offers the article of the edited language, and keeps a slug that is no longer listed', () => {
+    const documents: ListedDocument[] = [
+      {
+        stem: 'training-nuxt-interactive-platform',
+        path: 'articles/fr/training-nuxt-interactive-platform.md',
+        title: 'Former à Nuxt',
+        description: '',
+        image: '',
+        hasDraft: false,
+        hasPublished: true,
+        locales: [
+          { locale: 'fr', path: 'articles/fr/training-nuxt-interactive-platform.md', exists: true, title: 'Former à Nuxt', description: '', slug: 'training-nuxt-interactive-platform' },
+          { locale: 'en', path: 'articles/training-nuxt-interactive-platform.md', exists: true, title: 'Training on Nuxt', description: '', slug: 'training-nuxt-interactive-platform' },
+        ],
+      },
+      {
+        stem: 'apprendre-transmettre-objectif-ultime-de-colibri-la-plateforme-innovante',
+        path: 'articles/fr/apprendre-transmettre-objectif-ultime-de-colibri-la-plateforme-innovante.md',
+        title: 'Apprendre à transmettre',
+        description: '',
+        image: '',
+        hasDraft: false,
+        hasPublished: true,
+        locales: [
+          { locale: 'fr', path: 'articles/fr/apprendre-transmettre-objectif-ultime-de-colibri-la-plateforme-innovante.md', exists: true, title: 'Apprendre à transmettre', description: '', slug: 'apprendre-transmettre-objectif-ultime-de-colibri-la-plateforme-innovante' },
+          { locale: 'en', path: 'articles/apprendre-transmettre-objectif-ultime-de-colibri-la-plateforme-innovante.md', exists: false, title: '', description: '', slug: '' },
+        ],
+      },
+      {
+        stem: 'new-website',
+        path: 'articles/fr/new-website.md',
+        title: 'Nouveau site',
+        description: '',
+        image: '',
+        hasDraft: false,
+        hasPublished: true,
+        locales: [
+          { locale: 'fr', path: 'articles/fr/new-website.md', exists: true, title: 'Nouveau site', description: '', slug: 'new-webpage' },
+          { locale: 'en', path: 'articles/new-website.md', exists: true, title: 'New website', description: '', slug: 'new-webpage' },
+        ],
+      },
+    ]
+
+    const french = articleChoices(documents, 'fr', '')
+    expect(french.map(choice => choice.value)).toEqual([
+      'apprendre-transmettre-objectif-ultime-de-colibri-la-plateforme-innovante',
+      'training-nuxt-interactive-platform',
+      'new-webpage',
+    ])
+    expect(french.find(choice => choice.value === 'new-webpage')?.label).toBe('Nouveau site')
+
+    const english = articleChoices(documents, 'en', 'ancien-slug')
+    expect(english.find(choice => choice.label === 'Apprendre à transmettre')?.value)
+      .toBe('apprendre-transmettre-objectif-ultime-de-colibri-la-plateforme-innovante')
+    expect(english.find(choice => choice.label === 'New website')?.value).toBe('new-webpage')
+    expect(english.some(choice => choice.value === 'ancien-slug')).toBe(true)
   })
 
   it('keeps an illustration only when it is a local or http address', () => {
@@ -309,5 +369,17 @@ describe('admin frontmatter merge', () => {
 
     expect(merged.duration).toBe(12)
     expect(merged.categories).toEqual(['Web', 'E-commerce'])
+  })
+
+  it('keeps a chosen related article slug and drops an empty one', () => {
+    expect(mergeFrontmatter('projects', {
+      title: 'Colibri',
+      relatedArticleSlug: 'apprendre-transmettre-objectif-ultime-de-colibri-la-plateforme-innovante',
+    }, {}).relatedArticleSlug).toBe('apprendre-transmettre-objectif-ultime-de-colibri-la-plateforme-innovante')
+
+    expect(mergeFrontmatter('projects', {
+      title: 'Colibri',
+      relatedArticleSlug: '  ',
+    }, {})).not.toHaveProperty('relatedArticleSlug')
   })
 })

@@ -57,6 +57,7 @@ export type LocaleVersion = {
   title: string
   description: string
   image: string
+  slug: string
   hasDraft: boolean
   hasPublished: boolean
 }
@@ -67,6 +68,7 @@ export type ListedLocale = {
   exists: boolean
   title: string
   description: string
+  slug: string
 }
 
 export type ListedDocument = {
@@ -104,6 +106,7 @@ export function groupByLocale(collection: ContentCollection, versions: LocaleVer
           exists: Boolean(version),
           title: version?.title ?? '',
           description: version?.description ?? '',
+          slug: version?.slug ?? '',
         }
       })
       const preferred = locales.find(item => item.locale === 'fr' && item.exists) ?? locales.find(item => item.exists)

@@ -16,6 +16,11 @@ export function normalizeFrontmatter(value: unknown): unknown {
   return value
 }
 
+export function contentSlug(data: Record<string, unknown>, fallback: string) {
+  const slug = typeof data.slug === 'string' ? data.slug.trim() : ''
+  return slug || fallback
+}
+
 export function illustrationFromFrontmatter(data: Record<string, unknown>) {
   for (const key of ['thumbnail', 'image']) {
     const value = data[key]
@@ -78,7 +83,7 @@ export function splitFrontmatter(collection: ContentCollection, data: Record<str
           ? String(current).split('\n').map(item => item.trim()).filter(Boolean)
           : []
     }
-    if (field.kind === 'string' || field.kind === 'text' || field.kind === 'enum' || field.kind === 'date') {
+    if (field.kind === 'string' || field.kind === 'text' || field.kind === 'enum' || field.kind === 'date' || field.kind === 'article') {
       const current = fields[field.key]
       fields[field.key] = current === null || current === undefined ? '' : String(current)
     }

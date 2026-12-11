@@ -122,68 +122,7 @@
       </div>
     </section>
 
-    <section
-      v-if="experiences"
-      client-only
-      class="py-4"
-    >
-      <!-- Experiences -->
-
-      <h2 class="text-2xl font-bold m-0 mb-3 text-center text-ink">
-        {{ $t('experiences') }}
-      </h2>
-
-      <!-- Carousel with experiences -->
-      <LazyCarousel
-        :hydrate-on-visible="{ rootMargin: '200px' }"
-        :items="experiences"
-      >
-        <template #default="{ item }">
-          <NuxtLinkLocale
-            :to="`/projects/${item.slug}`"
-            class="absolute p-1 top-0 right-0 text-xl rounded-tr-md rounded-bl-md bg-ink/80 hover:bg-ink"
-            :aria-label="item.title"
-          >
-            <UIcon
-              name="i-ic-baseline-open-in-new"
-              class="bg-paper"
-            />
-          </NuxtLinkLocale>
-          <LazyNuxtImg
-            :src="item.image"
-            class="hidden md:block absolute bottom-2 right-2 w-15 max-h-20 object-contain pointer-events-none"
-            :aria-label="item.title"
-          />
-          <h2 class="text-lg font-semibold m-0 m-0 text-ink w-full pr-8 -my-1 truncate">
-            {{ item.title }}
-          </h2>
-          <h4 class="text-sm font-normal m-0 text-ink">
-            {{ item.organization }}
-          </h4>
-          <div class="text-xs text-tone-700">
-            <template v-if="item.completedAt">
-              <template v-if="item.startedAt">
-                {{ formatDate(locale, item.startedAt) }} –
-              </template> {{
-                formatDate(locale, item.completedAt) }}
-            </template>
-            <template v-else>
-              {{ formatDate(locale, item.startedAt) }} - {{ $t('project.info.inProgress') }}
-            </template>
-          </div>
-          <p class="text-tone-600 grow m-0 my-1 leading-tight text-balance line-clamp-3 md:pr-16">
-            {{
-              item.description
-            }}
-          </p>
-          <ProjectTechStack
-            v-if="item.technologies"
-            :technologies="item.technologies"
-            class="justify-start mr-15"
-          />
-        </template>
-      </LazyCarousel>
-    </section>
+    <ProjectSlider :items="experienceItems" />
 
     <section
       class="enterprise-section border-y-[5px] border-tone py-4 rounded-[5px] bg-tone-100 p-2"
@@ -250,8 +189,6 @@
 </template>
 
 <script setup lang="ts">
-import { formatDate } from '~/components/Project/Header.vue'
-
 interface SkillCategory {
   category: string
   iconName: string
@@ -307,17 +244,15 @@ interface ProfileData {
   experiences?: Experience[]
 }
 
-const { locale } = useI18n()
-
-const LazyCarousel = defineLazyHydrationComponent('visible', () => import('~/components/Carousel.vue'))
-
-withDefaults(defineProps<Partial<ProfileData>>(), {
+const props = withDefaults(defineProps<Partial<ProfileData>>(), {
   title: '',
   description: '',
   skills: () => [],
   techStack: () => [],
   passions: () => [],
 })
+
+const experienceItems = computed(() => Array.isArray(props.experiences) ? props.experiences : undefined)
 </script>
 
 <style scoped>

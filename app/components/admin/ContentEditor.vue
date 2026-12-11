@@ -13,6 +13,7 @@
       }"
     >
       <template #default="{ editor }">
+        <span hidden>{{ bind(editor) }}</span>
         <UEditorToolbar
           :editor="editor"
           :items="toolbar"
@@ -42,10 +43,71 @@
 <script setup lang="ts">
 import type { EditorCustomHandlers, EditorSuggestionMenuItem, EditorToolbarItem } from '@nuxt/ui'
 import type { Editor } from '@tiptap/vue-3'
+import { history } from '@tiptap/pm/history'
 import { AboutBlock } from '~/editor/about-block'
 import { writeAboutBlock, type AboutContent } from '~~/shared/admin/about-document'
 
+const props = defineProps<{
+  resetKey?: number
+}>()
+
 const model = defineModel<string>({ required: true })
+const tiptap = shallowRef<Editor | null>(null)
+
+function bind(editor: Editor) {
+  if (tiptap.value !== editor) {
+    tiptap.value = editor
+    installExternalContent(editor)
+  }
+  return ''
+}
+
+function installExternalContent(editor: Editor) {
+  const storage = editor.storage as { externalContent?: boolean }
+  if (storage.externalContent) {
+    return
+  }
+  storage.externalContent = true
+  const markdownEditor = editor as Editor & { markdown?: { parse: (markdown: string) => object } }
+  editor.commands.setContent = (content, options = {}) => {
+    return editor.chain().command(({ tr }) => {
+      tr.setMeta('addToHistory', false)
+      if (options.emitUpdate === false) {
+        tr.setMeta('preventUpdate', true)
+      }
+      let fragment: unknown = content
+      if (typeof content === 'string' && options.contentType === 'markdown' && markdownEditor.markdown) {
+        const node = markdownEditor.schema.nodeFromJSON(markdownEditor.markdown.parse(content))
+        fragment = node.content.size > 0 ? node.content : markdownEditor.schema.nodes.paragraph?.create()
+        if (content.trim() && node.textContent.trim() === '') {
+          return false
+        }
+      }
+      if (fragment) {
+        tr.replaceWith(0, tr.doc.content.size, fragment as never)
+      }
+      return true
+    }).run()
+  }
+}
+
+function clearHistory(editor: Editor) {
+  const extension = editor.extensionManager.extensions.find(item => item.name === 'undoRedo')
+  editor.unregisterPlugin('history')
+  editor.registerPlugin(history({
+    depth: extension?.options?.depth ?? 100,
+    newGroupDelay: extension?.options?.newGroupDelay ?? 500,
+  }))
+}
+
+watch(() => props.resetKey, () => {
+  const editor = tiptap.value
+  if (!editor || !props.resetKey) {
+    return
+  }
+  editor.commands.setContent(model.value, { contentType: 'markdown', emitUpdate: true })
+  clearHistory(editor)
+})
 const { t } = useI18n()
 
 const emptyAbout: AboutContent = {
@@ -61,6 +123,16 @@ const emptyAbout: AboutContent = {
 }
 
 const handlers = {
+  undo: {
+    canExecute: (editor: Editor) => editor.can().undo(),
+    execute: (editor: Editor) => editor.chain().focus().undo(),
+    isActive: () => false,
+  },
+  redo: {
+    canExecute: (editor: Editor) => editor.can().redo(),
+    execute: (editor: Editor) => editor.chain().focus().redo(),
+    isActive: () => false,
+  },
   aboutBlock: {
     canExecute: () => true,
     execute: (editor: Editor) => {

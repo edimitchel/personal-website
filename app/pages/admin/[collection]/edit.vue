@@ -12,33 +12,88 @@
           />
         </template>
         <template #right>
-          <div class="admin-segment">
+          <div
+            class="admin-segment"
+            role="radiogroup"
+            :aria-label="$t('admin.layout')"
+          >
             <UTooltip
-              v-for="item in layoutModes"
+              v-for="item in viewModes"
               :key="item.id"
               :text="item.label"
             >
-              <UButton
-                color="neutral"
-                size="sm"
-                :variant="layoutMode === item.id ? 'soft' : 'ghost'"
-                :icon="item.icon"
+              <button
+                type="button"
+                class="admin-segment-item"
+                :class="{ 'is-active': viewMode === item.id }"
+                role="radio"
+                :aria-checked="viewMode === item.id"
                 :aria-label="item.label"
-                :aria-pressed="layoutMode === item.id"
-                @click="layoutMode = item.id"
+                @click="viewMode = item.id"
               >
-                <span class="hidden lg:inline">{{ item.label }}</span>
-              </UButton>
+                <UIcon
+                  :name="item.icon"
+                  class="size-4"
+                />
+              </button>
             </UTooltip>
           </div>
-          <UBadge
+          <div
+            class="admin-segment"
+            role="radiogroup"
+            :aria-label="$t('admin.languages')"
+          >
+            <UTooltip
+              v-for="item in languageChoices"
+              :key="item.id"
+              :text="item.hint"
+            >
+              <button
+                type="button"
+                class="admin-segment-item"
+                :class="{ 'is-active': languageMode === item.id, 'is-missing': item.id !== 'both' && !localeAvailable(item.id) }"
+                role="radio"
+                :aria-checked="languageMode === item.id"
+                :aria-label="item.hint"
+                @click="chooseLanguage(item.id)"
+              >
+                <UIcon
+                  v-if="item.icon"
+                  :name="item.icon"
+                  class="size-4"
+                />
+                <span
+                  v-else
+                  class="admin-lang"
+                >{{ item.label }}</span>
+              </button>
+            </UTooltip>
+          </div>
+          <UTooltip
             v-if="dirty"
-            class="hidden md:inline-flex"
-            color="warning"
-            variant="subtle"
-            size="sm"
-            :label="$t('admin.unsaved')"
-          />
+            :text="$t('admin.unsavedHint')"
+          >
+            <UBadge
+              class="hidden md:inline-flex"
+              color="warning"
+              variant="subtle"
+              size="sm"
+              :label="$t('admin.unsaved')"
+            />
+          </UTooltip>
+          <UDropdownMenu
+            v-if="historyItems.length"
+            :items="historyItems"
+          >
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              icon="i-lucide-history"
+              :label="$t('admin.history')"
+              :disabled="pendingAction !== ''"
+            />
+          </UDropdownMenu>
           <UTooltip
             v-if="data?.draft"
             :text="$t('admin.discard')"
@@ -87,7 +142,15 @@
 
     <template #body>
       <div
-        v-if="!path || error"
+        v-if="localePending && !localeInfo"
+        class="admin-page"
+      >
+        <USkeleton class="h-8 w-48" />
+        <USkeleton class="h-64" />
+      </div>
+
+      <div
+        v-else-if="!path || (error && !isBlankLocale)"
         class="admin-page"
       >
         <UAlert
@@ -99,195 +162,124 @@
       </div>
 
       <div
-        v-else-if="status === 'pending' && !data"
+        v-else-if="!isBlankLocale && status === 'pending' && !data"
         class="admin-page"
       >
         <USkeleton class="h-8 w-48" />
         <USkeleton class="h-64" />
       </div>
 
-      <USplitter
-        v-else-if="layoutMode === 'simple'"
-        id="admin-editor-simple"
-        auto-save-id="admin-editor-simple"
-        class="h-full min-h-0"
-        :orientation="wide ? 'horizontal' : 'vertical'"
-        :items="simpleItems"
-        :ui="splitUi"
+      <div
+        v-else
+        class="admin-stage"
+        :class="{ 'has-preview': viewMode !== 'edit', 'has-editor': viewMode !== 'preview', 'is-both': languageMode === 'both', 'is-wide': wide && (viewMode === 'both' || languageMode === 'both') }"
+        :style="paneStyle"
       >
-        <template #editor>
-          <section class="admin-col">
-            <header class="admin-col-head">
-              <span class="truncate">{{ localeLabel }}</span>
-            </header>
-            <div class="admin-col-scroll">
-              <AdminDocumentFields
-                v-model:title="documentTitle"
-                v-model:body="body"
-                v-model:form="form"
-                v-model:extras="extrasText"
-                :has-about="hasAbout"
-                :later-heading="laterHeading"
-                :recorded-title="recordedTitle"
-                :fields="data?.fields"
+        <section
+          v-for="locale in shownLocales"
+          v-show="viewMode !== 'preview'"
+          :key="locale"
+          class="admin-col"
+          :class="locale === 'fr' ? 'is-fr' : 'is-en'"
+        >
+          <header class="admin-col-head">
+            <span class="truncate">{{ $t(`admin.locales.${locale}`) }}</span>
+          </header>
+          <div
+            :ref="(el) => setEditorScroll(locale, el)"
+            class="admin-col-scroll"
+          >
+            <AdminDocumentFields
+              v-if="locale === currentLocale"
+              v-model:title="documentTitle"
+              v-model:body="body"
+              v-model:form="form"
+              v-model:extras="extrasText"
+              :has-about="hasAbout"
+              :later-heading="laterHeading"
+              :recorded-title="recordedTitle"
+              :fields="editorFields"
+              :locale="locale"
+              :reset-key="editorReset"
+            />
+            <AdminLocaleEditor
+              v-else-if="pathFor(locale)"
+              v-model:markdown="otherMarkdown"
+              v-model:doc="otherDoc"
+              v-model:extras="otherExtras"
+              :collection="collection"
+              :path="pathFor(locale)"
+              :fields="editorFields"
+              :reset-key="otherReset"
+              @loaded="captureOther"
+            />
+          </div>
+        </section>
+        <template v-if="viewMode !== 'edit' && languageMode === 'both'">
+          <section class="admin-col is-preview-fr">
+            <div
+              ref="previewFrScroll"
+              class="admin-col-scroll admin-col-pad"
+            >
+              <AdminLivePreview
+                bare
+                :source="sourceFor('fr')"
+                :doc="docFor('fr')"
+              />
+            </div>
+          </section>
+          <section class="admin-col is-preview-en">
+            <div
+              ref="previewEnScroll"
+              class="admin-col-scroll admin-col-pad"
+            >
+              <AdminLivePreview
+                bare
+                :source="sourceFor('en')"
+                :doc="docFor('en')"
               />
             </div>
           </section>
         </template>
-        <template #preview>
-          <AdminLivePreview
-            :source="previewSource"
-            :doc="previewDoc"
+        <AdminLivePreview
+          v-else-if="viewMode !== 'edit'"
+          :source="previewSource"
+          :doc="previewDoc"
+        />
+        <div
+          v-if="wide && (languageMode === 'both' || viewMode === 'both')"
+          class="admin-panes-v"
+          @pointerdown="dragPane($event, 'col')"
+        />
+        <div
+          v-if="wide && languageMode === 'both' && viewMode === 'both'"
+          class="admin-panes-h"
+          @pointerdown="dragPane($event, 'row')"
+        />
+      </div>
+
+      <UModal
+        v-model:open="translateOpen"
+        :title="$t('admin.translateOfferTitle', { locale: offerLabel })"
+        :description="$t('admin.translateOfferDescription', { locale: offerLabel, source: sourceLabel })"
+      >
+        <template #footer>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            :label="$t('admin.translateOfferBlank')"
+            :disabled="translating"
+            @click="translateOpen = false"
+          />
+          <UButton
+            icon="i-lucide-languages"
+            :label="$t('admin.translateOfferRun')"
+            :loading="translating"
+            :disabled="!sourceLocale"
+            @click="proposeTranslation"
           />
         </template>
-      </USplitter>
-
-      <USplitter
-        v-else
-        id="admin-editor-stack"
-        class="h-full min-h-0"
-        orientation="vertical"
-        :auto-save-id="layoutMode === 'quad' ? 'admin-editor-quad' : undefined"
-        :items="stackItems"
-        :ui="splitUi"
-      >
-        <template #editors>
-          <USplitter
-            id="admin-editor-pair"
-            auto-save-id="admin-editor-pair"
-            class="h-full min-h-0"
-            :orientation="wide ? 'horizontal' : 'vertical'"
-            :items="pairItems"
-            :ui="splitUi"
-          >
-            <template
-              v-for="side in sides"
-              :key="side.slot"
-              #[side.slot]
-            >
-              <section
-                v-if="side.kind === 'current'"
-                class="admin-col"
-              >
-                <header class="admin-col-head">
-                  <span class="truncate">{{ localeLabel }}</span>
-                </header>
-                <div
-                  :ref="(el) => setEditorScroll(side.slot, el)"
-                  class="admin-col-scroll"
-                >
-                  <AdminDocumentFields
-                    v-model:title="documentTitle"
-                    v-model:body="body"
-                    v-model:form="form"
-                    v-model:extras="extrasText"
-                    :has-about="hasAbout"
-                    :later-heading="laterHeading"
-                    :recorded-title="recordedTitle"
-                    :fields="data?.fields"
-                  />
-                </div>
-              </section>
-              <section
-                v-else
-                class="admin-col"
-              >
-                <header class="admin-col-head">
-                  <span class="truncate">{{ otherLabel }}</span>
-                  <UButton
-                    class="ms-auto"
-                    size="xs"
-                    color="neutral"
-                    variant="ghost"
-                    icon="i-lucide-pencil"
-                    :label="$t('admin.open')"
-                    @click="openOther"
-                  />
-                </header>
-                <div
-                  :ref="(el) => setEditorScroll(side.slot, el)"
-                  class="admin-col-scroll"
-                >
-                  <AdminLocaleEditor
-                    v-if="otherPath"
-                    v-model:markdown="otherMarkdown"
-                    v-model:doc="otherDoc"
-                    :collection="collection"
-                    :path="otherPath"
-                    :fields="data?.fields"
-                  />
-                </div>
-              </section>
-            </template>
-            <template #resize-handle>
-              <UTooltip :text="$t('admin.suggestRight')">
-                <UButton
-                  class="absolute z-10"
-                  :class="wide ? 'top-3 left-1/2 -translate-x-1/2' : 'top-1/2 left-3 -translate-y-1/2'"
-                  color="neutral"
-                  variant="outline"
-                  size="sm"
-                  icon="i-lucide-arrow-right"
-                  :aria-label="$t('admin.suggestRight')"
-                  :loading="suggesting"
-                  @pointerdown.stop
-                  @mousedown.stop
-                  @touchstart.stop
-                  @click.stop="suggestRight"
-                />
-              </UTooltip>
-            </template>
-          </USplitter>
-        </template>
-        <template
-          v-if="layoutMode === 'quad'"
-          #previews
-        >
-          <USplitter
-            id="admin-editor-previews"
-            auto-save-id="admin-editor-previews"
-            class="h-full min-h-0"
-            :orientation="wide ? 'horizontal' : 'vertical'"
-            :items="previewItems"
-            :ui="splitUi"
-          >
-            <template #fr>
-              <section class="admin-col">
-                <header class="admin-col-head">
-                  <span>{{ $t('admin.preview') }} · {{ $t('admin.locales.fr') }}</span>
-                </header>
-                <div
-                  ref="previewFrScroll"
-                  class="admin-col-scroll admin-col-pad"
-                >
-                  <AdminLivePreview
-                    bare
-                    :source="frenchMarkdown"
-                    :doc="frenchDoc"
-                  />
-                </div>
-              </section>
-            </template>
-            <template #en>
-              <section class="admin-col">
-                <header class="admin-col-head">
-                  <span>{{ $t('admin.preview') }} · {{ $t('admin.locales.en') }}</span>
-                </header>
-                <div
-                  ref="previewEnScroll"
-                  class="admin-col-scroll admin-col-pad"
-                >
-                  <AdminLivePreview
-                    bare
-                    :source="englishMarkdown"
-                    :doc="englishDoc"
-                  />
-                </div>
-              </section>
-            </template>
-          </USplitter>
-        </template>
-      </USplitter>
+      </UModal>
 
       <UModal
         v-model:open="discardOpen"
@@ -316,10 +308,10 @@
 
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
-import { isContentCollection } from '~~/shared/admin/collections'
+import { collectionDefinitions, isContentCollection } from '~~/shared/admin/collections'
 import { mergeFrontmatter, splitFrontmatter } from '~~/shared/admin/document'
 import { ensureHeading, inspectHeading } from '~~/shared/admin/heading'
-import { fileStemFromPath, isFileStem, pathForLocale, type ContentLocale } from '~~/shared/admin/locales'
+import { contentLocales, fileStemFromPath, isFileStem, pathForLocale, type ContentLocale, type LocaleEntry } from '~~/shared/admin/locales'
 
 definePageMeta({
   layout: 'admin',
@@ -339,48 +331,81 @@ const body = ref('')
 const documentTitle = ref('')
 const laterHeading = ref('')
 const recordedTitle = ref('')
-const snapshot = ref('')
+const savedState = ref('')
+const publicState = ref('')
+const draftDiffersFromPublic = ref(false)
+const loadedPath = ref('')
+const editorReset = ref(0)
+const otherReset = ref(0)
 const pendingAction = ref('')
 const discardOpen = ref(false)
 
-const layoutMode = ref<'simple' | 'double' | 'quad'>('simple')
-const suggesting = ref(false)
+const viewMode = ref<'edit' | 'both' | 'preview'>('both')
+const languageMode = ref<'fr' | 'en' | 'both'>('both')
+const translateOpen = ref(false)
+const translating = ref(false)
+const offerLocale = ref<ContentLocale | null>(null)
+const offered = ref<ContentLocale[]>([])
 const otherMarkdown = ref('')
 const otherDoc = ref<Record<string, unknown>>({})
+const otherExtras = ref('{}')
+const otherBaseline = ref('')
+const otherDocBaseline = ref('{}')
+const otherExtrasBaseline = ref('{}')
+const otherCaptured = ref(false)
 const wide = useMediaQuery('(min-width: 64rem)')
-const splitUi = {
-  root: 'h-full min-h-0',
-  panel: 'min-h-0 min-w-0',
-  handle: 'bg-[var(--admin-line)]',
+const colSize = ref(50)
+const rowSize = ref(62)
+const paneStyle = computed(() => {
+  if (!wide.value || (languageMode.value !== 'both' && viewMode.value !== 'both')) {
+    return undefined
+  }
+  return languageMode.value === 'both' && viewMode.value === 'both'
+    ? { '--admin-col': `${colSize.value}%`, '--admin-row': `${rowSize.value}%` }
+    : { '--admin-col': `${colSize.value}%` }
+})
+const viewModes = computed(() => [
+  { id: 'edit' as const, icon: 'i-lucide-square-pen', label: t('admin.layoutEdit') },
+  { id: 'both' as const, icon: 'i-lucide-panel-right', label: t('admin.layoutWithPreview') },
+  { id: 'preview' as const, icon: 'i-lucide-eye', label: t('admin.layoutPreview') },
+])
+const languageChoices = computed(() => [
+  { id: 'fr' as const, label: 'FR', hint: localeAvailable('fr') ? t('admin.locales.fr') : t('admin.localeMissing.fr') },
+  { id: 'both' as const, icon: 'i-lucide-columns-2', hint: t('admin.languagesBoth') },
+  { id: 'en' as const, label: 'EN', hint: localeAvailable('en') ? t('admin.locales.en') : t('admin.localeMissing.en') },
+])
+
+function dragPane(event: PointerEvent, axis: 'col' | 'row') {
+  const grid = (event.currentTarget as HTMLElement).closest('.admin-stage')
+  if (typeof HTMLElement === 'undefined' || !(grid instanceof HTMLElement)) {
+    return
+  }
+  const rect = grid.getBoundingClientRect()
+  const move = (pointer: PointerEvent) => {
+    if (axis === 'col') {
+      const next = ((pointer.clientX - rect.left) / rect.width) * 100
+      colSize.value = Math.min(75, Math.max(25, next))
+      return
+    }
+    const next = ((pointer.clientY - rect.top) / rect.height) * 100
+    rowSize.value = Math.min(78, Math.max(28, next))
+  }
+  const stop = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', stop)
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', stop)
 }
-const simpleItems = [
-  { id: 'editor', slot: 'editor', minSize: 30, defaultSize: 68 },
-  { id: 'preview', slot: 'preview', minSize: 16, defaultSize: 32 },
-]
-const pairItems = [
-  { id: 'french', slot: 'french', minSize: 20, defaultSize: 50 },
-  { id: 'english', slot: 'english', minSize: 20, defaultSize: 50 },
-]
-const previewItems = [
-  { id: 'fr', slot: 'fr', minSize: 20, defaultSize: 50 },
-  { id: 'en', slot: 'en', minSize: 20, defaultSize: 50 },
-]
-const stackItems = computed(() => layoutMode.value === 'quad'
-  ? [
-      { id: 'editors', slot: 'editors', minSize: 28, defaultSize: 64 },
-      { id: 'previews', slot: 'previews', minSize: 16, defaultSize: 36 },
-    ]
-  : [
-      { id: 'editors', slot: 'editors', minSize: 100, defaultSize: 100 },
-    ])
+
 const frenchEditor = ref<HTMLElement | null>(null)
 const englishEditor = ref<HTMLElement | null>(null)
 const previewFrScroll = ref<HTMLElement | null>(null)
 const previewEnScroll = ref<HTMLElement | null>(null)
 
-function setEditorScroll(slot: 'french' | 'english', element: unknown) {
-  const node = element instanceof HTMLElement ? element : null
-  if (slot === 'french') {
+function setEditorScroll(locale: ContentLocale, element: unknown) {
+  const node = typeof HTMLElement !== 'undefined' && element instanceof HTMLElement ? element : null
+  if (locale === 'fr') {
     frenchEditor.value = node
   }
   else {
@@ -388,39 +413,17 @@ function setEditorScroll(slot: 'french' | 'english', element: unknown) {
   }
 }
 
-useSyncedScroll(computed(() => layoutMode.value === 'simple' ? [] : [frenchEditor.value, englishEditor.value]))
-useSyncedScroll(computed(() => layoutMode.value === 'quad' ? [previewFrScroll.value, previewEnScroll.value] : []))
-const layoutModes = computed(() => [
-  { id: 'simple' as const, icon: 'i-lucide-panel-right', label: t('admin.layoutSimple') },
-  { id: 'double' as const, icon: 'i-lucide-columns-2', label: t('admin.layoutDouble') },
-  { id: 'quad' as const, icon: 'i-lucide-layout-grid', label: t('admin.layoutQuad') },
-])
+useSyncedScroll(computed(() => languageMode.value === 'both' ? [frenchEditor.value, englishEditor.value] : []))
+useSyncedScroll(computed(() => languageMode.value === 'both' && viewMode.value !== 'edit' ? [previewFrScroll.value, previewEnScroll.value] : []))
+
 const currentLocale = computed<ContentLocale>(() => path.value.includes('/fr/') ? 'fr' : 'en')
-const otherLocale = computed<ContentLocale>(() => currentLocale.value === 'fr' ? 'en' : 'fr')
-const sides = computed(() => {
-  const french = currentLocale.value === 'fr' ? 'current' : 'other'
-  const english = french === 'current' ? 'other' : 'current'
-  return [
-    { slot: 'french' as const, kind: french as 'current' | 'other' },
-    { slot: 'english' as const, kind: english as 'current' | 'other' },
-  ]
-})
 const localeLabel = computed(() => t(`admin.locales.${currentLocale.value}`))
-const otherLabel = computed(() => t(`admin.locales.${otherLocale.value}`))
 const fileStem = computed(() => {
   if (!isContentCollection(collection.value) || !path.value) {
     return ''
   }
   return fileStemFromPath(collection.value, path.value)
 })
-const otherPath = computed(() => {
-  if (!isContentCollection(collection.value) || !isFileStem(fileStem.value)) {
-    return ''
-  }
-  return pathForLocale(collection.value, fileStem.value, otherLocale.value)
-})
-const frenchMarkdown = computed(() => currentLocale.value === 'fr' ? previewSource.value : otherMarkdown.value)
-const englishMarkdown = computed(() => currentLocale.value === 'en' ? previewSource.value : otherMarkdown.value)
 const hasAbout = computed(() => /::about\b/i.test(body.value))
 const previewSource = computed(() => {
   if (hasAbout.value || !documentTitle.value.trim()) {
@@ -432,8 +435,6 @@ const previewDoc = computed(() => ({
   ...form.value,
   title: documentTitle.value,
 }))
-const frenchDoc = computed(() => currentLocale.value === 'fr' ? previewDoc.value : otherDoc.value)
-const englishDoc = computed(() => currentLocale.value === 'en' ? previewDoc.value : otherDoc.value)
 const canSave = computed(() => Boolean(documentTitle.value.trim()))
 
 const { data, error, refresh, status } = await useFetch('/api/admin/document', {
@@ -443,6 +444,198 @@ const { data, error, refresh, status } = await useFetch('/api/admin/document', {
   })),
   immediate: path.value.length > 0,
   watch: [path, collection],
+})
+
+const { data: localeInfo, status: localeStatus } = await useFetch<{ locales: LocaleEntry[] }>('/api/admin/locales', {
+  query: computed(() => ({
+    collection: collection.value,
+    stem: fileStem.value,
+  })),
+  immediate: isFileStem(fileStem.value),
+  watch: [fileStem, collection],
+})
+const localePending = computed(() => localeStatus.value === 'pending')
+
+function localeEntry(locale: ContentLocale) {
+  return localeInfo.value?.locales.find(item => item.locale === locale)
+}
+
+function localeAvailable(locale: ContentLocale) {
+  const entry = localeEntry(locale)
+  if (!entry) {
+    return true
+  }
+  return entry.exists || entry.hasDraft
+}
+
+const isBlankLocale = computed(() => {
+  if (data.value || status.value === 'pending' || localePending.value) {
+    return false
+  }
+  const entry = localeEntry(currentLocale.value)
+  return Boolean(error.value && entry && !entry.exists && !entry.hasDraft)
+})
+const shownLocales = computed(() => languageMode.value === 'both' ? [...contentLocales] : [languageMode.value])
+const offerTarget = computed<ContentLocale>(() => offerLocale.value ?? currentLocale.value)
+const sourceEntry = computed(() => {
+  return localeInfo.value?.locales.find(item => item.locale !== offerTarget.value && (item.exists || item.hasDraft)) ?? null
+})
+const sourceLocale = computed(() => sourceEntry.value?.locale ?? null)
+const sourceLabel = computed(() => sourceLocale.value ? t(`admin.locales.${sourceLocale.value}`) : '')
+const offerLabel = computed(() => t(`admin.locales.${offerTarget.value}`))
+
+function pathFor(locale: ContentLocale) {
+  if (!isContentCollection(collection.value) || !isFileStem(fileStem.value)) {
+    return ''
+  }
+  return pathForLocale(collection.value, fileStem.value, locale)
+}
+
+function sourceFor(locale: ContentLocale) {
+  return locale === currentLocale.value ? previewSource.value : otherMarkdown.value
+}
+
+function docFor(locale: ContentLocale) {
+  return locale === currentLocale.value ? previewDoc.value : otherDoc.value
+}
+
+function maybeOffer(locale: ContentLocale) {
+  if (localeAvailable(locale) || offered.value.includes(locale) || !localeInfo.value) {
+    return
+  }
+  offered.value = [...offered.value, locale]
+  offerLocale.value = locale
+  translateOpen.value = true
+}
+
+function chooseLanguage(mode: 'fr' | 'en' | 'both') {
+  if (mode !== 'both' && mode !== currentLocale.value && dirty.value) {
+    toast.add({ title: t('admin.switchNeedsClean'), color: 'warning' })
+    return
+  }
+  languageMode.value = mode
+  if (mode === 'both' || mode === currentLocale.value) {
+    return
+  }
+  if (!isContentCollection(collection.value) || !isFileStem(fileStem.value)) {
+    return
+  }
+  return navigateTo({
+    path: `/admin/${collection.value}/edit`,
+    query: { path: pathForLocale(collection.value, fileStem.value, mode) },
+  })
+}
+
+function captureOther(markdown: string) {
+  if (!markdown.trim()) {
+    return
+  }
+  if (otherCaptured.value && otherBaseline.value === markdown) {
+    return
+  }
+  otherBaseline.value = markdown
+  otherDocBaseline.value = JSON.stringify(otherDoc.value)
+  otherExtrasBaseline.value = otherExtras.value
+  otherCaptured.value = true
+}
+const editorFields = computed(() => {
+  if (data.value?.fields) {
+    return data.value.fields
+  }
+  return isContentCollection(collection.value) ? collectionDefinitions[collection.value].fields : undefined
+})
+
+function prepareBlank() {
+  if (!isContentCollection(collection.value)) {
+    return
+  }
+  const split = splitFrontmatter(collection.value, { lang: currentLocale.value })
+  form.value = split.fields
+  extrasText.value = JSON.stringify(split.extras, null, 2)
+  documentTitle.value = ''
+  laterHeading.value = ''
+  recordedTitle.value = ''
+  body.value = ''
+  savedState.value = currentSnapshot()
+}
+
+async function proposeTranslation() {
+  const source = sourceEntry.value
+  const target = offerTarget.value
+  if (!source || !sourceLocale.value || !isContentCollection(collection.value) || translating.value) {
+    return
+  }
+  translating.value = true
+  try {
+    const document = await $fetch<{
+      draft: { frontmatter: Record<string, unknown>, body: string } | null
+      published: { frontmatter: Record<string, unknown>, body: string } | null
+    }>('/api/admin/document', {
+      query: { collection: collection.value, path: source.path },
+    })
+    const content = document.draft ?? document.published
+    const frontmatter = content?.frontmatter ?? {}
+    const sourceBody = content?.body ?? ''
+    const title = typeof frontmatter.title === 'string' ? frontmatter.title.trim() : ''
+    const text = sourceBody.trimStart().startsWith('# ') || !title
+      ? sourceBody
+      : `# ${title}\n\n${sourceBody}`
+    if (!text.trim()) {
+      translateOpen.value = false
+      return
+    }
+    const description = typeof frontmatter.description === 'string' ? frontmatter.description.trim() : ''
+    const [translated, translatedDescription] = await Promise.all([
+      $fetch<{ suggestion: string }>('/api/admin/translate-fragment', {
+        method: 'POST',
+        body: { text, sourceLocale: source.locale, targetLocale: target },
+      }),
+      description
+        ? $fetch<{ suggestion: string }>('/api/admin/translate-fragment', {
+            method: 'POST',
+            body: { text: description, sourceLocale: source.locale, targetLocale: target },
+          })
+        : Promise.resolve(null),
+    ])
+    if (target === currentLocale.value) {
+      const split = splitFrontmatter(collection.value, { ...frontmatter, lang: target })
+      form.value = split.fields
+      extrasText.value = JSON.stringify(split.extras, null, 2)
+      if (translatedDescription?.suggestion.trim()) {
+        form.value.description = translatedDescription.suggestion.trim()
+      }
+      await applyToCurrent(translated.suggestion)
+      form.value.title = documentTitle.value
+    }
+    else {
+      otherMarkdown.value = translated.suggestion
+    }
+    translateOpen.value = false
+    toast.add({ title: t('admin.translateAllDone'), color: 'neutral' })
+  }
+  catch {
+    toast.add({ title: t('admin.translateUnavailable'), color: 'error' })
+  }
+  finally {
+    translating.value = false
+  }
+}
+
+watch(isBlankLocale, (blank) => {
+  if (!blank || data.value || loadedPath.value === path.value) {
+    return
+  }
+  prepareBlank()
+  maybeOffer(currentLocale.value)
+})
+
+watch([languageMode, localeInfo], () => {
+  if (!localeInfo.value || languageMode.value !== 'both') {
+    return
+  }
+  for (const locale of contentLocales) {
+    maybeOffer(locale)
+  }
 })
 
 const heading = computed(() => {
@@ -473,7 +666,34 @@ const publishHint = computed(() => {
   return t('admin.publishLive')
 })
 
-const dirty = computed(() => snapshot.value !== currentSnapshot())
+const otherDirty = computed(() => {
+  if (languageMode.value !== 'both' || !otherCaptured.value) {
+    return false
+  }
+  return otherMarkdown.value !== otherBaseline.value
+    || otherExtras.value !== otherExtrasBaseline.value
+    || JSON.stringify(otherDoc.value) !== otherDocBaseline.value
+})
+const dirty = computed(() => savedState.value !== '' && (savedState.value !== currentSnapshot() || otherDirty.value))
+const historyItems = computed(() => {
+  const now = currentSnapshot()
+  const items: { label: string, icon: string, onSelect: () => void }[] = []
+  if (savedState.value && (now !== savedState.value || otherDirty.value)) {
+    items.push({
+      label: data.value?.draft ? t('admin.historySaved') : t('admin.historyPublic'),
+      icon: 'i-lucide-undo-2',
+      onSelect: () => restoreVersion(savedState.value, 'saved'),
+    })
+  }
+  if (draftDiffersFromPublic.value && publicState.value && now !== publicState.value) {
+    items.push({
+      label: t('admin.historyPublic'),
+      icon: 'i-lucide-globe',
+      onSelect: () => restoreVersion(publicState.value, 'public'),
+    })
+  }
+  return items.length ? [items] : []
+})
 
 function currentSnapshot() {
   return JSON.stringify({
@@ -481,6 +701,87 @@ function currentSnapshot() {
     extras: extrasText.value,
     body: body.value,
     title: documentTitle.value,
+    later: laterHeading.value,
+    recorded: recordedTitle.value,
+  })
+}
+
+type EditorSnapshot = {
+  form: Record<string, unknown>
+  extras: string
+  body: string
+  title: string
+  later: string
+  recorded: string
+}
+
+async function snapshotFromContent(frontmatter: Record<string, unknown>, sourceBody: string): Promise<EditorSnapshot> {
+  if (!isContentCollection(collection.value)) {
+    throw new Error('collection')
+  }
+  const split = splitFrontmatter(collection.value, frontmatter)
+  const heading = await inspectHeading(sourceBody)
+  const aboutDocument = /::about\b/i.test(sourceBody)
+  return {
+    form: split.fields,
+    extras: JSON.stringify(split.extras, null, 2),
+    recorded: String(split.fields.title ?? ''),
+    title: heading.title || (aboutDocument ? heading.later : ''),
+    later: aboutDocument ? '' : heading.later,
+    body: aboutDocument ? sourceBody : heading.rest,
+  }
+}
+
+function applySnapshot(saved: EditorSnapshot) {
+  form.value = saved.form
+  extrasText.value = saved.extras
+  body.value = saved.body
+  documentTitle.value = saved.title
+  laterHeading.value = saved.later
+  recordedTitle.value = saved.recorded
+  editorReset.value += 1
+}
+
+function restoreOther() {
+  if (!otherCaptured.value || !otherBaseline.value.trim()) {
+    return
+  }
+  const unchanged = otherMarkdown.value === otherBaseline.value
+    && otherExtras.value === otherExtrasBaseline.value
+    && JSON.stringify(otherDoc.value) === otherDocBaseline.value
+  if (unchanged) {
+    return
+  }
+  otherMarkdown.value = otherBaseline.value
+  otherExtras.value = otherExtrasBaseline.value
+  try {
+    otherDoc.value = JSON.parse(otherDocBaseline.value) as Record<string, unknown>
+  }
+  catch {
+    otherDoc.value = {}
+  }
+  otherReset.value += 1
+}
+
+function restoreVersion(serialized: string, kind: 'saved' | 'public') {
+  if (!serialized || pendingAction.value || !isContentCollection(collection.value)) {
+    return
+  }
+  applySnapshot(JSON.parse(serialized) as EditorSnapshot)
+  if (kind === 'saved') {
+    restoreOther()
+  }
+  void nextTick(() => {
+    const settled = currentSnapshot()
+    if (kind === 'saved') {
+      savedState.value = settled
+      return
+    }
+    publicState.value = settled
+  })
+  toast.add({
+    title: t(kind === 'saved' ? 'admin.revertedSaved' : 'admin.revertedPublic'),
+    color: 'neutral',
   })
 }
 
@@ -488,20 +789,23 @@ watch(data, async (document) => {
   if (!document || !isContentCollection(document.collection)) {
     return
   }
+  loadedPath.value = path.value
   const source = document.draft ?? document.published
-  const split = splitFrontmatter(document.collection, source?.frontmatter ?? {})
-  form.value = split.fields
-  extrasText.value = JSON.stringify(split.extras, null, 2)
   const sourceBody = source?.body ?? ''
-  recordedTitle.value = String(split.fields.title ?? '')
-  const heading = await inspectHeading(sourceBody)
-  const aboutDocument = /::about\b/i.test(sourceBody)
-  documentTitle.value = heading.title || (aboutDocument ? heading.later : '')
-  laterHeading.value = aboutDocument ? '' : heading.later
-  body.value = aboutDocument ? sourceBody : heading.rest
-  // The editor normalizes the About block once while it mounts.
+  const loaded = await snapshotFromContent(source?.frontmatter ?? {}, sourceBody)
+  const published = document.published
+    ? await snapshotFromContent(document.published.frontmatter ?? {}, document.published.body ?? '')
+    : null
+  const publishedSerialized = published ? JSON.stringify(published) : ''
+  draftDiffersFromPublic.value = Boolean(document.draft && publishedSerialized && publishedSerialized !== JSON.stringify(loaded))
+  applySnapshot(loaded)
+  const openedPath = path.value
   setTimeout(() => {
-    snapshot.value = currentSnapshot()
+    if (path.value !== openedPath) {
+      return
+    }
+    savedState.value = currentSnapshot()
+    publicState.value = document.draft ? publishedSerialized : savedState.value
   }, 500)
 }, { immediate: true })
 
@@ -553,6 +857,45 @@ async function save() {
         body: draftBody,
       },
     })
+    if (otherDirty.value) {
+      const locale = currentLocale.value === 'fr' ? 'en' : 'fr'
+      const otherPath = pathFor(locale)
+      const otherFields = { ...otherDoc.value }
+      let otherExtraFields: Record<string, unknown> = {}
+      try {
+        const parsed = JSON.parse(otherExtras.value || '{}') as unknown
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          otherExtraFields = parsed as Record<string, unknown>
+        }
+      }
+      catch {
+        otherExtraFields = {}
+      }
+      const otherHeading = await inspectHeading(otherMarkdown.value)
+      const otherTitle = otherHeading.title || String(otherFields.title ?? '').trim()
+      if (!otherTitle) {
+        toast.add({ title: t('admin.missingTitle'), color: 'warning' })
+      }
+      else if (otherPath) {
+        const otherBody = await ensureHeading(otherHeading.title ? otherHeading.rest : otherMarkdown.value, otherTitle)
+      await $fetch('/api/admin/drafts', {
+        method: 'PUT',
+        body: {
+          collection: collection.value,
+          path: otherPath,
+          frontmatter: {
+            ...mergeFrontmatter(collection.value, { ...otherFields, title: otherTitle }, otherExtraFields),
+            title: otherTitle,
+          },
+          body: otherBody,
+        },
+      })
+      otherBaseline.value = otherMarkdown.value
+      otherDocBaseline.value = JSON.stringify(otherDoc.value)
+      otherExtrasBaseline.value = otherExtras.value
+      otherCaptured.value = true
+      }
+    }
     await refresh()
     toast.add({ title: t('admin.saved'), color: 'success' })
   }
@@ -601,51 +944,6 @@ async function applyToCurrent(markdown: string) {
   body.value = markdown
 }
 
-async function suggestRight() {
-  if (suggesting.value) {
-    return
-  }
-  const source = currentLocale.value === 'fr' ? previewSource.value : otherMarkdown.value
-  const text = source.trim()
-  if (!text) {
-    return
-  }
-  suggesting.value = true
-  try {
-    const result = await $fetch('/api/admin/translate-fragment', {
-      method: 'POST',
-      body: {
-        text,
-        sourceLocale: 'fr',
-        targetLocale: 'en',
-      },
-    })
-    if (currentLocale.value === 'en') {
-      await applyToCurrent(result.suggestion)
-    }
-    else {
-      otherMarkdown.value = result.suggestion
-    }
-    toast.add({ title: t('admin.suggestionApplied'), color: 'neutral' })
-  }
-  catch {
-    toast.add({ title: t('admin.translateUnavailable'), color: 'error' })
-  }
-  finally {
-    suggesting.value = false
-  }
-}
-
-function openOther() {
-  if (!otherPath.value) {
-    return
-  }
-  return navigateTo({
-    path: `/admin/${collection.value}/edit`,
-    query: { path: otherPath.value },
-  })
-}
-
 async function publish() {
   if (!data.value?.draft || dirty.value || pendingAction.value) {
     return
@@ -692,3 +990,142 @@ useHead({
   title: () => `${t('admin.title')} / ${heading.value}`,
 })
 </script>
+
+<style scoped>
+.is-relative,
+.admin-source {
+  position: relative;
+}
+
+.admin-stage {
+  position: relative;
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.admin-stage > .admin-col {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.admin-stage.has-preview:not(.is-wide):not(.is-both) {
+  grid-template-rows: minmax(0, 1.4fr) minmax(10rem, 0.7fr);
+}
+
+.admin-stage:not(.is-wide) > .admin-col + .admin-col {
+  border-top: 1px solid var(--admin-line);
+}
+
+.admin-stage:not(.is-wide) > .admin-col.is-preview-fr,
+.admin-stage:not(.is-wide) > .admin-col.is-preview-en {
+  border-top: 0.75rem solid var(--ui-bg-accented);
+}
+
+.admin-stage.is-wide {
+  grid-template-columns: var(--admin-col, 50%) minmax(0, 1fr);
+}
+
+.admin-stage.is-wide.is-both.has-preview.has-editor {
+  grid-template-rows: var(--admin-row, 62%) minmax(0, 1fr);
+}
+
+.admin-stage.is-wide.is-both .is-fr,
+.admin-stage.is-wide.is-both .is-preview-fr {
+  grid-column: 1;
+}
+
+.admin-stage.is-wide.is-both .is-en,
+.admin-stage.is-wide.is-both .is-preview-en {
+  grid-column: 2;
+}
+
+.admin-stage.is-wide.is-both .is-fr,
+.admin-stage.is-wide.is-both .is-en {
+  grid-row: 1;
+}
+
+.admin-stage.is-wide.is-both.has-preview.has-editor .is-preview-fr,
+.admin-stage.is-wide.is-both.has-preview.has-editor .is-preview-en {
+  grid-row: 2;
+}
+
+.admin-panes-v,
+.admin-panes-h {
+  position: absolute;
+  z-index: 8;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  background: var(--admin-line);
+}
+
+.admin-panes-v {
+  top: 0;
+  bottom: 0;
+  left: var(--admin-col, 50%);
+  width: 1px;
+  transform: translateX(-0.5px);
+  cursor: col-resize;
+}
+
+.admin-panes-h {
+  right: 0;
+  left: 0;
+  top: var(--admin-row, 62%);
+  height: 0.75rem;
+  transform: translateY(-50%);
+  background: var(--ui-bg-accented);
+  cursor: row-resize;
+}
+
+.admin-panes-h::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block: -5px;
+}
+
+.admin-panes-v::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -5px;
+}
+
+.admin-segment-item.is-missing:not(.is-active) {
+  color: var(--admin-muted);
+}
+
+.admin-lang {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.admin-offer {
+  position: absolute;
+  z-index: 15;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  max-width: calc(100% - 1.5rem);
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  border: 1px solid var(--admin-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-bg) 84%, transparent);
+  box-shadow: 0 8px 24px color-mix(in srgb, #000 12%, transparent);
+  backdrop-filter: blur(10px);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--admin-muted);
+}
+</style>

@@ -87,6 +87,12 @@
         @click="model[field.key] = ''"
       />
     </div>
+    <AdminArticlePicker
+      v-else-if="field.kind === 'article'"
+      :model-value="text"
+      :locale="locale"
+      @update:model-value="model[field.key] = $event"
+    />
     <UInput
       v-else
       :model-value="text"
@@ -104,9 +110,11 @@
 <script setup lang="ts">
 import { parseDate } from '@internationalized/date'
 import type { ContentField } from '~~/shared/admin/collections'
+import type { ContentLocale } from '~~/shared/admin/locales'
 
 const props = defineProps<{
   field: ContentField
+  locale: ContentLocale
 }>()
 
 const model = defineModel<Record<string, unknown>>({ required: true })

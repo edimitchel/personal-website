@@ -1,6 +1,6 @@
 import { isContentCollection } from '~~/shared/admin/collections'
-import { displayTitle, illustrationFromFrontmatter } from '~~/shared/admin/document'
-import { groupByLocale } from '~~/shared/admin/locales'
+import { contentSlug, displayTitle, illustrationFromFrontmatter } from '~~/shared/admin/document'
+import { fileStemFromPath, groupByLocale } from '~~/shared/admin/locales'
 import { listDrafts, parseDraftFrontmatter } from '../../utils/content-drafts'
 import { listPublishedPaths, readPublished } from '../../utils/content-source'
 import { publishState } from '../../utils/github-publish'
@@ -38,9 +38,16 @@ export default defineEventHandler(async (event) => {
     }
     const title = displayTitle(frontmatter, path, body)
     let image = illustrationFromFrontmatter(frontmatter)
-    if (!image && draft) {
+    let slug = contentSlug(frontmatter, '')
+    if (draft && (!image || !slug)) {
       const document = await readPublished(path)
-      image = illustrationFromFrontmatter(document?.frontmatter ?? {})
+      const publishedFrontmatter = document?.frontmatter ?? {}
+      if (!image) {
+        image = illustrationFromFrontmatter(publishedFrontmatter)
+      }
+      if (!slug) {
+        slug = contentSlug(publishedFrontmatter, '')
+      }
     }
     const description = typeof frontmatter.description === 'string' ? frontmatter.description.trim() : ''
     return {
@@ -48,6 +55,7 @@ export default defineEventHandler(async (event) => {
       title,
       description,
       image,
+      slug: slug || fileStemFromPath(collection, path),
       hasDraft: Boolean(draft),
       hasPublished: published.includes(path),
     }

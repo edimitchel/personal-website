@@ -202,6 +202,10 @@ function preferred(entry: Entry) {
     ?? entry.locales.find(item => item.exists)
 }
 
+function missing(entry: Entry) {
+  return entry.locales.some(item => !item.exists)
+}
+
 function shown(entry: Entry) {
   const version = preferred(entry)
   return {
@@ -209,10 +213,6 @@ function shown(entry: Entry) {
     description: version?.description || entry.description,
     path: version?.path || entry.path,
   }
-}
-
-function missing(entry: Entry) {
-  return entry.locales.some(item => !item.exists)
 }
 
 const filtered = computed(() => {
