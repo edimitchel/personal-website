@@ -1,4 +1,5 @@
 import { parseContentPath } from '~~/shared/admin/paths'
+import { selectLiveMarkdown } from '~~/shared/site/live-content'
 import { parseDraftFrontmatter, readDraft, readPublishedCopy } from '../utils/content-drafts'
 import { isSiteAdmin, previewEnabled } from '../utils/site-admin'
 
@@ -10,20 +11,29 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'path' })
   }
 
-  const showDraft = await isSiteAdmin(event) && previewEnabled(event)
-  const draft = showDraft ? await readDraft(target.collection, target.path) : null
-  const row = draft ?? await readPublishedCopy(target.collection, target.path)
-  if (!row) {
-    return { source: 'file' as const, markdown: null }
+  const admin = await isSiteAdmin(event)
+  const preview = previewEnabled(event)
+  if (!admin || !preview) {
+    return selectLiveMarkdown({ admin, preview, draft: null, published: null })
   }
 
-  const frontmatter = parseDraftFrontmatter(row.frontmatter)
-  const title = String(frontmatter.title ?? '').trim()
-  const markdown = title && !row.body.trimStart().startsWith('# ')
-    ? `# ${title}\n\n${row.body}`
-    : row.body
-  return {
-    source: row.status === 'draft' ? 'draft' as const : 'published' as const,
-    markdown,
+  const draftRow = await readDraft(target.collection, target.path)
+  const publishedRow = draftRow ? null : await readPublishedCopy(target.collection, target.path)
+  const toCopy = (row: { status: string, frontmatter: string, body: string } | null) => {
+    if (!row || (row.status !== 'draft' && row.status !== 'published')) {
+      return null
+    }
+    return {
+      status: row.status,
+      frontmatter: parseDraftFrontmatter(row.frontmatter),
+      body: row.body,
+    }
   }
+
+  return selectLiveMarkdown({
+    admin,
+    preview,
+    draft: toCopy(draftRow),
+    published: toCopy(publishedRow),
+  })
 })

@@ -4,6 +4,7 @@ import { inspectHeading } from '../../shared/admin/heading'
 import { untranslatedParagraphs, type ProseBlock } from '../../shared/admin/paragraphs'
 import { fileStemFromPath, localeState, pathForLocale } from '../../shared/admin/locales'
 import { routeContentPath } from '../../shared/site/route-content'
+import { selectLiveMarkdown } from '../../shared/site/live-content'
 import { bootstrapMatches, isAllowedAdminEmail, sessionIsAdmin } from '../../shared/admin/auth'
 import { decidePublish, isAdminApiPath, isAdminPath, parseContentPath } from '../../shared/admin/paths'
 
@@ -83,6 +84,44 @@ describe('paragraph delta', () => {
       { kind: 'paragraph', text: 'Already there' },
     ]
     expect(untranslatedParagraphs(current, other)).toEqual(['Nouveau paragraphe'])
+  })
+})
+
+describe('live preview body', () => {
+  const draft = {
+    status: 'draft' as const,
+    frontmatter: { title: 'Brouillon' },
+    body: 'Pas encore en ligne',
+  }
+  const published = {
+    status: 'published' as const,
+    frontmatter: { title: 'Publié' },
+    body: '# Déjà titré\n',
+  }
+
+  it('hides drafts and published copies from visitors', () => {
+    expect(selectLiveMarkdown({ admin: false, preview: true, draft, published })).toEqual({
+      source: 'file',
+      markdown: null,
+    })
+    expect(selectLiveMarkdown({ admin: true, preview: false, draft, published })).toEqual({
+      source: 'file',
+      markdown: null,
+    })
+  })
+
+  it('shows the draft to an admin preview and prefixes a missing heading', () => {
+    expect(selectLiveMarkdown({ admin: true, preview: true, draft, published })).toEqual({
+      source: 'draft',
+      markdown: '# Brouillon\n\nPas encore en ligne',
+    })
+  })
+
+  it('keeps a body that already starts with a heading', () => {
+    expect(selectLiveMarkdown({ admin: true, preview: true, draft: null, published })).toEqual({
+      source: 'published',
+      markdown: '# Déjà titré\n',
+    })
   })
 })
 
