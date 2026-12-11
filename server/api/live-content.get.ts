@@ -1,10 +1,17 @@
 import { parseContentPath } from '~~/shared/admin/paths'
 import { selectLiveMarkdown } from '~~/shared/site/live-content'
 import { parseDraftFrontmatter, readDraft, readPublishedCopy } from '../utils/content-drafts'
+import { resolveRouteFile } from '../utils/content-source'
 import { isSiteAdmin, previewEnabled } from '../utils/site-admin'
 
 export default defineEventHandler(async (event) => {
-  const path = String(getQuery(event).path ?? '')
+  const routeQuery = String(getQuery(event).route ?? '')
+  const path = routeQuery
+    ? await resolveRouteFile(routeQuery) ?? ''
+    : String(getQuery(event).path ?? '')
+  if (!path) {
+    return { source: 'file' as const, markdown: null }
+  }
   const collection = path.split('/')[0] ?? ''
   const target = parseContentPath(collection, path)
   if (!target.ok) {

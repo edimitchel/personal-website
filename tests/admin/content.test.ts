@@ -6,7 +6,7 @@ import { mergeFrontmatter, splitFrontmatter } from '../../shared/admin/document'
 import { inspectHeading } from '../../shared/admin/heading'
 import { untranslatedParagraphs, type ProseBlock } from '../../shared/admin/paragraphs'
 import { fileStemFromPath, localeState, pathForLocale } from '../../shared/admin/locales'
-import { routeContentPath } from '../../shared/site/route-content'
+import { matchContentFile, routeContentPath } from '../../shared/site/route-content'
 import { selectLiveMarkdown } from '../../shared/site/live-content'
 import { bootstrapMatches, isAllowedAdminEmail, sessionIsAdmin } from '../../shared/admin/auth'
 import { decidePublish, isAdminApiPath, isAdminPath, parseContentPath } from '../../shared/admin/paths'
@@ -158,6 +158,22 @@ describe('live preview routes', () => {
     expect(routeContentPath('/en')).toBe('pages/about.md')
     expect(routeContentPath('/articles/new-website')).toBe('articles/fr/new-website.md')
     expect(routeContentPath('/en/projects/logitud')).toBe('projects/logitud.md')
+  })
+
+  it('maps a public slug onto the file that stores it', () => {
+    expect(matchContentFile({
+      guessed: 'articles/fr/new-webpage.md',
+      guessedExists: false,
+      files: [
+        { path: 'articles/fr/new-website.md', slug: 'new-webpage' },
+        { path: 'articles/new-website.md', slug: 'new-webpage' },
+      ],
+    })).toBe('articles/fr/new-website.md')
+    expect(matchContentFile({
+      guessed: 'articles/fr/new-website.md',
+      guessedExists: true,
+      files: [{ path: 'articles/fr/other.md', slug: 'new-website' }],
+    })).toBe('articles/fr/new-website.md')
   })
 })
 

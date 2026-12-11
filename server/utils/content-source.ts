@@ -3,6 +3,7 @@ import { join, relative, resolve, sep } from 'node:path'
 import matter from 'gray-matter'
 import type { ContentCollection } from '~~/shared/admin/collections'
 import { normalizeFrontmatter } from '~~/shared/admin/document'
+import { matchContentFile, routeContentPath } from '~~/shared/site/route-content'
 
 const contentRoot = resolve(process.cwd(), 'content')
 
@@ -22,8 +23,11 @@ export async function listPublishedPaths(collection: ContentCollection) {
     try {
       entries = await readdir(current, { withFileTypes: true })
     }
-    catch {
-      return
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        return
+      }
+      throw error
     }
     for (const entry of entries) {
       const next = join(current, entry.name)
@@ -38,6 +42,30 @@ export async function listPublishedPaths(collection: ContentCollection) {
 
   await walk(join(contentRoot, collection))
   return files.sort()
+}
+
+export async function resolveRouteFile(routePath: string) {
+  const guessed = routeContentPath(routePath)
+  if (!guessed) {
+    return null
+  }
+  const collection = guessed.split('/')[0]
+  if (collection !== 'articles' && collection !== 'projects' && collection !== 'pages') {
+    return guessed
+  }
+  const existing = await readRawContent(guessed)
+  if (existing) {
+    return guessed
+  }
+  const files = []
+  for (const path of await listPublishedPaths(collection)) {
+    const raw = await readRawContent(path)
+    if (!raw) {
+      continue
+    }
+    files.push({ path, slug: readContentMarkdown(raw).frontmatter.slug })
+  }
+  return matchContentFile({ guessed, guessedExists: false, files })
 }
 
 export function readContentMarkdown(raw: string) {

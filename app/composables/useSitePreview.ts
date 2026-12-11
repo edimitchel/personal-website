@@ -1,5 +1,3 @@
-import { routeContentPath } from '~~/shared/site/route-content'
-
 export function useSitePreview() {
   const route = useRoute()
   const admin = useState('site-admin', () => false)
@@ -21,14 +19,7 @@ export function useSitePreview() {
       markdown.value = null
       return
     }
-    const path = routeContentPath(routePath)
-    if (!path) {
-      if (current === ticket) {
-        markdown.value = null
-      }
-      return
-    }
-    const result = await $fetch('/api/live-content', { query: { path } })
+    const result = await $fetch('/api/live-content', { query: { route: routePath } })
     if (current !== ticket || route.path !== routePath) {
       return
     }

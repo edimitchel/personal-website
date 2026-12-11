@@ -24,3 +24,20 @@ export function routeContentPath(routePath: string) {
   }
   return null
 }
+
+export function matchContentFile(input: {
+  guessed: string
+  guessedExists: boolean
+  files: { path: string, slug?: unknown }[]
+}) {
+  if (input.guessedExists) {
+    return input.guessed
+  }
+  const slug = input.guessed.split('/').pop()?.replace(/\.md$/, '')
+  const french = input.guessed.includes('/fr/')
+  const match = input.files.find((file) => {
+    const inFolder = french ? file.path.includes('/fr/') : !file.path.includes('/fr/')
+    return inFolder && file.slug === slug
+  })
+  return match?.path ?? input.guessed
+}
