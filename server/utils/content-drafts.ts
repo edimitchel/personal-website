@@ -92,19 +92,20 @@ export async function saveDraft(input: {
   return row
 }
 
-export async function publishStoredDraft(collection: ContentCollection, path: string) {
-  const draft = await readDraft(collection, path)
-  if (!draft) {
-    return null
-  }
+export async function savePublishedCopy(input: {
+  collection: ContentCollection
+  path: string
+  frontmatter: Record<string, unknown>
+  body: string
+}) {
   await ensureDraftsTable()
   const row = {
-    id: `${collection}:${path}:published`,
-    collection,
-    path,
+    id: `${input.collection}:${input.path}:published`,
+    collection: input.collection,
+    path: input.path,
     status: 'published',
-    frontmatter: draft.frontmatter,
-    body: draft.body,
+    frontmatter: JSON.stringify(input.frontmatter),
+    body: input.body,
     updatedAt: Date.now(),
   }
   await db.insert(contentDrafts).values(row).onConflictDoUpdate({

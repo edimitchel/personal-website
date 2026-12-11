@@ -65,7 +65,7 @@
                 size="sm"
                 icon="i-lucide-upload"
                 :aria-label="$t('admin.publish')"
-                :disabled="!data?.draft || pendingAction !== ''"
+                :disabled="!data?.draft || dirty || pendingAction !== ''"
                 :loading="pendingAction === 'publish'"
                 @click="publish"
               />
@@ -412,7 +412,7 @@ async function discard() {
 }
 
 async function publish() {
-  if (!data.value?.draft || pendingAction.value) {
+  if (!data.value?.draft || dirty.value || pendingAction.value) {
     return
   }
   pendingAction.value = 'publish'

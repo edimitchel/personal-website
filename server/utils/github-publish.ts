@@ -1,12 +1,9 @@
-import { decidePublish, type PublishDecision } from '~~/shared/admin/paths'
+import { decidePublish } from '~~/shared/admin/paths'
+import { commitContentAndOpenPull, GithubPublishError, type GithubCaller } from '~~/shared/admin/github-commit'
 
-export type PublishState = {
-  branch: string
-  ready: boolean
-  reason: PublishDecision
-}
+const timeout = 15_000
 
-export function publishState(): PublishState {
+export function publishState() {
   const config = useRuntimeConfig()
   const branch = String(config.github.branch ?? '')
   const token = String(config.githubToken ?? '')
@@ -15,6 +12,26 @@ export function publishState(): PublishState {
     branch,
     ready: reason === 'ok',
     reason,
+  }
+}
+
+function githubCaller(token: string): GithubCaller {
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'personal-website-admin',
+    'X-GitHub-Api-Version': '2022-11-28',
+  }
+  return async (input) => {
+    const result = await $fetch.raw(`https://api.github.com${input.path}`, {
+      method: input.method,
+      headers,
+      query: input.query,
+      body: input.body,
+      timeout,
+      ignoreResponseError: true,
+    })
+    return { status: result.status, data: result._data }
   }
 }
 
@@ -28,48 +45,24 @@ export async function publishToGithub(relativePath: string, markdown: string) {
     throw createError({ statusCode: 409, statusMessage: 'missing-token' })
   }
 
-  const owner = String(config.github.owner ?? '')
-  const repo = String(config.github.repo ?? '')
-  const token = String(config.githubToken ?? '')
-  const repoPath = `content/${relativePath}`
-  const api = `https://api.github.com/repos/${owner}/${repo}/contents/${repoPath}`
-  const headers = {
-    'Authorization': `Bearer ${token}`,
-    'Accept': 'application/vnd.github+json',
-    'User-Agent': 'personal-website-admin',
-    'X-GitHub-Api-Version': '2022-11-28',
-  }
-
-  const existing = await $fetch.raw(api, {
-    headers,
-    query: { ref: state.branch },
-    ignoreResponseError: true,
-  })
-
-  let sha: string | undefined
-  if (existing.status === 200) {
-    const payload = existing._data as { sha?: string }
-    sha = payload.sha
-  }
-  else if (existing.status !== 404) {
-    throw createError({ statusCode: 502, statusMessage: 'github-read-failed' })
-  }
-
-  const result = await $fetch.raw(api, {
-    method: 'PUT',
-    headers,
-    body: {
-      message: `content: ${relativePath}`,
-      content: Buffer.from(markdown, 'utf8').toString('base64'),
+  try {
+    return await commitContentAndOpenPull({
+      owner: String(config.github.owner ?? ''),
+      repo: String(config.github.repo ?? ''),
       branch: state.branch,
-      sha,
-    },
-    ignoreResponseError: true,
-  })
-
-  if (result.status !== 200 && result.status !== 201) {
-    throw createError({ statusCode: 502, statusMessage: 'github-write-failed' })
+      base: 'main',
+      relativePath,
+      markdown,
+      message: `content: ${relativePath}`,
+    }, githubCaller(String(config.githubToken ?? '')))
   }
-
-  return { branch: state.branch, path: repoPath }
+  catch (error) {
+    if (error instanceof GithubPublishError) {
+      throw createError({
+        statusCode: error.code === 'github-read-failed' ? 502 : 502,
+        statusMessage: error.code,
+      })
+    }
+    throw error
+  }
 }
