@@ -273,6 +273,7 @@ const { isLoading: pulse } = useLoadingIndicator()
   width: 150px;
   min-width: 150px;
   height: 150px;
+  flex-shrink: 0;
   border-radius: 100%;
   cursor: pointer;
   z-index: 100;
@@ -313,6 +314,7 @@ const { isLoading: pulse } = useLoadingIndicator()
 
 .titles {
   height: 60px;
+  flex-shrink: 0;
   z-index: -1;
   position: relative;
   width: 600px;
@@ -358,12 +360,14 @@ const { isLoading: pulse } = useLoadingIndicator()
   }
 }
 
-.background {
+.header :deep(.side-shadow.background) {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   z-index: -1;
+  margin: 0;
+  max-width: none;
 }
 
 .navigation {
