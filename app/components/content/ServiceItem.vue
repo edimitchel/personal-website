@@ -14,7 +14,7 @@
       <h5 class="font-semibold">
         {{ name }}
       </h5>
-      <div class="text-tone-600 m-0 text-sm text-balance sm:pr-20">
+      <div class="text-tone-600 m-0 text-sm text-balance @sm:pr-20">
         <slot />
       </div>
     </div>

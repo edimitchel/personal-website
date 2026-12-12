@@ -1,10 +1,10 @@
 <template>
   <div class="about-container mx-auto min-w-0 max-w-full px-4 py-2">
     <section>
-      <div class="flex flex-col lg:flex-row items-center gap-8">
+      <div class="flex flex-col @lg:flex-row items-center gap-8">
         <div class="profile-info flex-1 text-center">
           <slot name="identity">
-            <h2 class="text-2xl lg:text-3xl underline decoration-tone-600 mb-4 mt-0">
+            <h2 class="text-2xl @lg:text-3xl underline decoration-tone-600 mb-4 mt-0">
               {{ title }}
             </h2>
             <p class="text-lg leading-relaxed text-balance">
@@ -21,7 +21,7 @@
       <h2 class="text-2xl font-bold my-4 text-center text-ink">
         {{ $t('skills_n_expertise') }}
       </h2>
-      <div class="grid min-w-0 grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+      <div class="grid min-w-0 grid-cols-1 @md:grid-cols-2 @lg:grid-cols-2 gap-6">
         <template v-if="$slots.skills">
           <slot name="skills" />
         </template>
@@ -31,7 +31,7 @@
           :key="skillCategory.category"
           spotlight-color="#f4f4f4"
           class="skill-category min-w-0 bg-paper rounded-lg p-6 shadow-sm shadow-tone/40 transition-shadow"
-          :class="{ 'md:col-span-2': index % 2 === 0 && index === skills.length - 1 }"
+          :class="{ '@md:col-span-2': index % 2 === 0 && index === skills.length - 1 }"
         >
           <h4 class="text-xl font-semibold m-0 mb-4 text-ink flex min-w-0 items-center">
             <span class="text-2xl mr-2 shrink-0">
@@ -70,7 +70,7 @@
             <h3 class="text-xl font-semibold m-0 mb-4 text-ink">
               {{ stackCategory.category }}
             </h3>
-            <div class="grid min-w-0 grid-cols-2 gap-4 sm:grid-cols-3">
+            <div class="grid min-w-0 grid-cols-2 gap-4 @sm:grid-cols-3">
               <div
                 v-for="tech in stackCategory.technologies"
                 :key="tech.name"
@@ -100,13 +100,13 @@
       <h2 class="text-2xl font-bold my-8 text-center text-ink">
         {{ $t('passions') }}
       </h2>
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 @lg:grid-cols-2">
         <slot name="passions">
           <div
             v-for="(passion, index) in passions"
             :key="passion.title"
             class="passion-card rounded-lg bg-tone-50 p-4 text-center transition-all duration-300"
-            :class="{ 'lg:col-span-2': index % 2 === 0 && index === passions.length - 1 }"
+            :class="{ '@lg:col-span-2': index % 2 === 0 && index === passions.length - 1 }"
           >
             <div class="mb-3 text-4xl leading-none">
               {{ passion.icon }}
@@ -171,7 +171,7 @@
                   <h5 class="font-semibold text-ink">
                     {{ service.name }}
                   </h5>
-                  <p class="text-sm text-tone-800 m-0 text-balance sm:pr-20">
+                  <p class="text-sm text-tone-800 m-0 text-balance @sm:pr-20">
                     {{ service.description }}
                   </p>
                 </div>
@@ -278,7 +278,7 @@ const experienceItems = computed(() => Array.isArray(props.experiences) ? props.
   text-wrap: balance;
 }
 
-@media (min-width: 1024px) {
+@container (min-width: 1024px) {
   .profile-info :deep(h1) {
     font-size: 1.875rem;
   }

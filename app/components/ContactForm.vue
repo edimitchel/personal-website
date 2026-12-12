@@ -1,8 +1,8 @@
 <template>
   <div
-    class="contact-form-inline border-2 border-tone-600 md:w-1/2 w-full md:max-w-[600px] md:mx-auto rounded-lg my-4 bg-paper shadow-lg transition-all duration-200"
+    class="contact-form-inline border-2 border-tone-600 @md:w-1/2 w-full @md:max-w-[600px] @md:mx-auto rounded-lg my-4 bg-paper shadow-lg transition-all duration-200"
     :class="{
-      'md:w-full': isVisible,
+      '@md:w-full': isVisible,
     }">
     <slot :isVisible="isVisible" @toggle="isVisible = !isVisible">
       <button @click="isVisible = !isVisible"
@@ -18,7 +18,7 @@
           'absolute m-0 p-10 top-0 left-0 right-0 text-ink bg-paper z-[110]': teleport && isVisible
         }">
         <!-- Form Fields in a compact grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 @md:grid-cols-2 gap-3">
           <div>
             <input v-model="form.name" type="text" required
               class="w-full px-3 py-2 border border-tone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-tone-500 focus:border-transparent text-sm disabled:opacity-50"
@@ -38,7 +38,7 @@
         </div>
 
         <!-- Submit Button with Integrated Captcha -->
-        <div class="flex gap-2 flex-col md:flex-row">
+        <div class="flex gap-2 flex-col @md:flex-row">
           <button v-if="!isSubmitting && !isSent" type="button" @click="closeForm"
             class="px-4 py-2 border border-tone-300 text-tone-700 rounded-md hover:bg-tone-400 hover:text-tone-50 transition-colors text-sm disabled:opacity-50"
             :disabled="isSubmitting">

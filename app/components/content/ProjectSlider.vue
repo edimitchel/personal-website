@@ -21,7 +21,7 @@
         <NuxtImg
           v-if="item.image"
           :src="item.image"
-          class="hidden md:block absolute bottom-2 right-2 w-15 max-h-20 object-contain pointer-events-none"
+          class="hidden @md:block absolute bottom-2 right-2 w-15 max-h-20 object-contain pointer-events-none"
           :alt="item.title || ''"
         />
         <h2 class="text-lg font-semibold m-0 text-ink w-full pr-8 -my-1 truncate">
@@ -41,7 +41,7 @@
             {{ formatDate(locale, item.startedAt) }} - {{ $t('project.info.inProgress') }}
           </template>
         </div>
-        <p class="text-tone-600 grow m-0 my-1 leading-tight text-balance line-clamp-3 md:pr-16">
+        <p class="text-tone-600 grow m-0 my-1 leading-tight text-balance line-clamp-3 @md:pr-16">
           {{ item.description }}
         </p>
         <ProjectTechStack

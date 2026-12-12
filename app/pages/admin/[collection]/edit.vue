@@ -39,6 +39,33 @@
             </UTooltip>
           </div>
           <div
+            v-if="viewMode !== 'edit'"
+            class="admin-segment"
+            role="radiogroup"
+            :aria-label="$t('admin.previewSize')"
+          >
+            <UTooltip
+              v-for="item in previewSizes"
+              :key="item.id"
+              :text="item.label"
+            >
+              <button
+                type="button"
+                class="admin-segment-item"
+                :class="{ 'is-active': previewSize === item.id }"
+                role="radio"
+                :aria-checked="previewSize === item.id"
+                :aria-label="item.label"
+                @click="previewSize = item.id"
+              >
+                <UIcon
+                  :name="item.icon"
+                  class="size-4"
+                />
+              </button>
+            </UTooltip>
+          </div>
+          <div
             class="admin-segment"
             role="radiogroup"
             :aria-label="$t('admin.languages')"
@@ -249,10 +276,11 @@
               ref="previewFrScroll"
               class="admin-col-scroll admin-col-pad"
             >
-              <AdminLivePreview
+              <AdminPreviewFrame
                 bare
                 :source="sourceFor('fr')"
                 :doc="docFor('fr')"
+                :size="previewSize"
               />
             </div>
           </section>
@@ -261,18 +289,20 @@
               ref="previewEnScroll"
               class="admin-col-scroll admin-col-pad"
             >
-              <AdminLivePreview
+              <AdminPreviewFrame
                 bare
                 :source="sourceFor('en')"
                 :doc="docFor('en')"
+                :size="previewSize"
               />
             </div>
           </section>
         </template>
-        <AdminLivePreview
+        <AdminPreviewFrame
           v-else-if="viewMode !== 'edit'"
           :source="previewSource"
           :doc="previewDoc"
+          :size="previewSize"
         />
         <div
           v-if="languageMode === 'both' || viewMode === 'both'"
@@ -370,6 +400,7 @@ const pendingAction = ref('')
 const discardOpen = ref(false)
 
 const viewMode = ref<'edit' | 'both' | 'preview'>('both')
+const previewSize = ref<'wide' | 'tablet' | 'phone'>('wide')
 const languageMode = ref<'fr' | 'en' | 'both'>('both')
 const translateOpen = ref(false)
 const translating = ref(false)
@@ -396,6 +427,11 @@ const viewModes = computed(() => [
   { id: 'edit' as const, icon: 'i-lucide-square-pen', label: t('admin.layoutEdit') },
   { id: 'both' as const, icon: 'i-lucide-panel-right', label: t('admin.layoutWithPreview') },
   { id: 'preview' as const, icon: 'i-lucide-eye', label: t('admin.layoutPreview') },
+])
+const previewSizes = computed(() => [
+  { id: 'wide' as const, icon: 'i-lucide-monitor', label: t('admin.previewWide') },
+  { id: 'tablet' as const, icon: 'i-lucide-tablet', label: t('admin.previewTablet') },
+  { id: 'phone' as const, icon: 'i-lucide-smartphone', label: t('admin.previewPhone') },
 ])
 const languageChoices = computed(() => [
   { id: 'fr' as const, label: 'FR', hint: localeAvailable('fr') ? t('admin.locales.fr') : t('admin.localeMissing.fr') },

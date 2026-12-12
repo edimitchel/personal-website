@@ -1,5 +1,5 @@
 <template>
-  <div class="contents">
+  <div class="site-canvas @container">
     <ClientOnly>
       <Background />
     </ClientOnly>
@@ -60,6 +60,14 @@ export type LayoutHeaderProps = typeof info.value
 
 <style scoped>
 @reference "../assets/css/main.css";
+
+.site-canvas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
 
 .container {
   @apply px-4 mx-auto border-0 font-serif max-w-[600px] box-border;

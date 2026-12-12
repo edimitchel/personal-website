@@ -65,7 +65,6 @@ async function logout() {
 
 <style>
 .admin-shell {
-  position: relative;
   --admin-bg: #fafafa;
   --admin-text: #18181b;
   --admin-muted: #3f3f46;
@@ -102,7 +101,7 @@ async function logout() {
 }
 
 .admin-loading {
-  position: absolute;
+  position: fixed;
   z-index: 40;
   top: 0;
   left: 0;
