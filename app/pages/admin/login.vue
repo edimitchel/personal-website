@@ -1,5 +1,16 @@
 <template>
-  <div class="flex flex-1 items-center justify-center px-6">
+  <UDashboardPanel :ui="{ root: 'min-h-0 flex-1', body: 'flex flex-1 items-center justify-center p-6 sm:p-6' }">
+    <template #header>
+      <UDashboardNavbar
+        :toggle="false"
+        :ui="{ root: 'px-6 sm:px-6' }"
+      >
+        <template #title>
+          <AdminBreadcrumb :current="title" />
+        </template>
+      </UDashboardNavbar>
+    </template>
+    <template #body>
     <UAuthForm
       class="w-full max-w-sm"
       :schema="schema"
@@ -43,7 +54,8 @@
         </UButton>
       </template>
     </UAuthForm>
-  </div>
+    </template>
+  </UDashboardPanel>
 </template>
 
 <script setup lang="ts">

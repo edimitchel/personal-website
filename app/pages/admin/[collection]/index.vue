@@ -3,9 +3,11 @@
     <template #header>
       <UDashboardNavbar
         :toggle="false"
-        :title="title"
         :ui="{ root: 'px-6 sm:px-6', right: 'gap-2' }"
       >
+        <template #title>
+          <AdminBreadcrumb />
+        </template>
         <template #right>
           <UButton
             icon="i-lucide-plus"

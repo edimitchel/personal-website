@@ -6,10 +6,7 @@
         :ui="{ root: 'px-6 sm:px-6', right: 'gap-2' }"
       >
         <template #title>
-          <UBreadcrumb
-            :items="crumbs"
-            :ui="{ separatorIcon: 'size-3.5', list: 'gap-1' }"
-          />
+          <AdminBreadcrumb :current="heading" />
         </template>
         <template #right>
           <div
@@ -920,15 +917,6 @@ const heading = computed(() => {
   }
   return path.value.split('/').at(-1) || t('admin.open')
 })
-
-const crumbs = computed(() => [
-  { label: t('admin.title'), to: '/admin' },
-  {
-    label: isContentCollection(collection.value) ? t(`admin.collections.${collection.value}`) : collection.value,
-    to: `/admin/${collection.value}`,
-  },
-  { label: heading.value },
-])
 
 const publishHint = computed(() => {
   const publishState = data.value?.publish

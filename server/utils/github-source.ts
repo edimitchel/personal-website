@@ -5,6 +5,7 @@ import { pathsFromGithubTree } from '~~/shared/site/route-content'
 const freshFor = 60_000
 const stored = new Map<ContentCollection, { at: number, files: Map<string, string> }>()
 const pending = new Map<ContentCollection, Promise<Map<string, string>>>()
+let treeRequest: { at: number, pending: Promise<{ path?: string, type?: string }[]> } | undefined
 
 const collectionQuery = `query ($owner: String!, $name: String!, $expression: String!) {
   repository(owner: $owner, name: $name) {
@@ -180,17 +181,32 @@ async function readBlob(relativePath: string, token: string) {
   return decodeBase64(data.content)
 }
 
-async function restSnapshot(collection: ContentCollection, token: string) {
+async function mainTree(token: string) {
+  if (treeRequest && Date.now() - treeRequest.at < freshFor) {
+    return treeRequest.pending
+  }
   const { owner, repo } = githubConfig()
-  const result = await githubRequest(`https://api.github.com/repos/${owner}/${repo}/git/trees/main`, {
+  const request = githubRequest(`https://api.github.com/repos/${owner}/${repo}/git/trees/main`, {
     token,
     query: { recursive: '1' },
+  }).then((result) => {
+    if (result.status !== 200) {
+      throw githubReadFailed(result.status, rateLimitedBody(result._data))
+    }
+    const data = result._data as { tree?: { path?: string, type?: string }[] }
+    return data.tree ?? []
+  }).catch((error: unknown) => {
+    if (treeRequest?.pending === request) {
+      treeRequest = undefined
+    }
+    throw error
   })
-  if (result.status !== 200) {
-    throw githubReadFailed(result.status, rateLimitedBody(result._data))
-  }
-  const data = result._data as { tree?: { path?: string, type?: string }[] }
-  const paths = pathsFromGithubTree(collection, data.tree ?? [])
+  treeRequest = { at: Date.now(), pending: request }
+  return request
+}
+
+async function restSnapshot(collection: ContentCollection, token: string) {
+  const paths = pathsFromGithubTree(collection, await mainTree(token))
   const files = new Map<string, string>()
   const queue = [...paths]
   const workers = Array.from({ length: Math.min(4, queue.length) }, async () => {
