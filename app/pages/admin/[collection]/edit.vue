@@ -108,6 +108,18 @@
               @click="discardOpen = true"
             />
           </UTooltip>
+          <UTooltip :text="$t('admin.openSiteHint')">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              icon="i-lucide-external-link"
+              :aria-label="$t('admin.openSite')"
+              :disabled="pendingAction !== ''"
+              :loading="pendingAction === 'open'"
+              @click="openOnSite"
+            />
+          </UTooltip>
           <span
             class="admin-sep"
             aria-hidden="true"
@@ -312,6 +324,7 @@ import { collectionDefinitions, isContentCollection } from '~~/shared/admin/coll
 import { mergeFrontmatter, splitFrontmatter } from '~~/shared/admin/document'
 import { ensureHeading, inspectHeading } from '~~/shared/admin/heading'
 import { contentLocales, fileStemFromPath, isFileStem, pathForLocale, type ContentLocale, type LocaleEntry } from '~~/shared/admin/locales'
+import { publicContentPath } from '~~/shared/site/route-content'
 
 definePageMeta({
   layout: 'admin',
@@ -830,7 +843,7 @@ function readExtras() {
 
 async function save() {
   if (!isContentCollection(collection.value) || pendingAction.value || !canSave.value) {
-    return
+    return false
   }
   let extras: Record<string, unknown>
   try {
@@ -838,7 +851,7 @@ async function save() {
   }
   catch {
     toast.add({ title: t('admin.extrasInvalid'), color: 'error' })
-    return
+    return false
   }
 
   const title = documentTitle.value.trim()
@@ -898,6 +911,46 @@ async function save() {
     }
     await refresh()
     toast.add({ title: t('admin.saved'), color: 'success' })
+    return true
+  }
+  catch {
+    toast.add({ title: t('admin.saveError'), color: 'error' })
+    return false
+  }
+  finally {
+    pendingAction.value = ''
+  }
+}
+
+async function openOnSite() {
+  if (pendingAction.value) {
+    return
+  }
+  if (dirty.value && !canSave.value) {
+    toast.add({ title: t('admin.missingTitle'), color: 'warning' })
+    return
+  }
+  if (dirty.value) {
+    const saved = await save()
+    if (!saved) {
+      return
+    }
+  }
+  const target = isContentCollection(collection.value)
+    ? publicContentPath({
+        collection: collection.value,
+        path: path.value,
+        locale: currentLocale.value,
+        slug: String(form.value.slug ?? ''),
+      })
+    : null
+  if (!target) {
+    return
+  }
+  pendingAction.value = 'open'
+  try {
+    await $fetch('/api/preview', { method: 'POST', body: { enabled: true } })
+    window.open(target, '_blank', 'noopener')
   }
   catch {
     toast.add({ title: t('admin.saveError'), color: 'error' })

@@ -11,5 +11,5 @@
 </template>
 
 <script setup lang="ts">
-const { admin, enabled, toggle } = useSitePreview()
+const { admin, enabled, toggle } = await useSitePreview()
 </script>

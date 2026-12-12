@@ -1,60 +1,48 @@
-export function useSitePreview() {
+export async function useSitePreview() {
   const route = useRoute()
-  const admin = useState('site-admin', () => false)
-  const enabled = useState('site-preview', () => false)
-  const markdown = useState<string | null>('site-preview-markdown', () => null)
-  const loaded = useState('site-preview-loaded', () => false)
-  let ticket = 0
+  const requestFetch = useRequestFetch()
+  const { data, refresh } = await useAsyncData(
+    'site-preview',
+    async () => {
+      const session = await requestFetch<{ admin: boolean, enabled: boolean }>('/api/preview')
+      if (!session.admin || !session.enabled) {
+        return {
+          admin: session.admin,
+          enabled: false,
+          source: 'file' as const,
+          markdown: null as string | null,
+          frontmatter: null as Record<string, unknown> | null,
+        }
+      }
+      const result = await requestFetch<{
+        source: 'file' | 'draft' | 'published'
+        markdown: string | null
+        frontmatter: Record<string, unknown> | null
+      }>('/api/live-content', { query: { route: route.path } })
+      return {
+        admin: true,
+        enabled: true,
+        source: result.source,
+        markdown: result.markdown,
+        frontmatter: result.frontmatter,
+      }
+    },
+    { watch: [() => route.path] },
+  )
 
-  async function refreshSession() {
-    const session = await $fetch('/api/preview')
-    admin.value = session.admin
-    enabled.value = session.enabled
-  }
-
-  async function refreshContent() {
-    const current = ++ticket
-    const routePath = route.path
-    if (!enabled.value) {
-      markdown.value = null
-      return
-    }
-    const result = await $fetch('/api/live-content', { query: { route: routePath } })
-    if (current !== ticket || route.path !== routePath) {
-      return
-    }
-    markdown.value = result.markdown
-  }
-
-  async function syncRoute() {
-    await refreshSession()
-    await refreshContent()
-  }
+  const admin = computed(() => data.value?.admin ?? false)
+  const enabled = computed(() => data.value?.enabled ?? false)
+  const active = computed(() => enabled.value && data.value?.source !== 'file')
+  const markdown = computed(() => data.value?.markdown ?? null)
+  const frontmatter = computed(() => data.value?.frontmatter ?? null)
 
   async function toggle() {
-    const next = !enabled.value
-    const session = await $fetch('/api/preview', {
+    await requestFetch('/api/preview', {
       method: 'POST',
-      body: { enabled: next },
+      body: { enabled: !enabled.value },
     })
-    enabled.value = session.enabled
-    await refreshContent()
+    await refresh()
   }
 
-  onMounted(() => {
-    if (loaded.value) {
-      return
-    }
-    loaded.value = true
-    void syncRoute()
-  })
-
-  watch(() => route.path, () => {
-    if (!enabled.value) {
-      markdown.value = null
-    }
-    void syncRoute()
-  })
-
-  return { admin, enabled, markdown, toggle }
+  return { admin, enabled, active, markdown, frontmatter, toggle }
 }

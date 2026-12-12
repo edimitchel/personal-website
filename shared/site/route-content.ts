@@ -54,3 +54,39 @@ export function matchContentFile(input: {
   })
   return match?.path ?? input.guessed
 }
+
+export function publicContentPath(input: {
+  collection: string
+  path: string
+  locale: 'fr' | 'en'
+  slug?: string
+}) {
+  const prefix = input.locale === 'en' ? '/en' : ''
+  const stem = input.path.split('/').pop()?.replace(/\.md$/, '') ?? ''
+  if (input.collection === 'pages') {
+    if (stem === 'about') {
+      return prefix || '/'
+    }
+    if (stem === 'legal') {
+      return `${prefix}/legal`
+    }
+    if (stem === 'blog') {
+      return `${prefix}/articles`
+    }
+    if (stem === 'project') {
+      return `${prefix}/projects`
+    }
+    return null
+  }
+  const slug = (input.slug || stem).trim()
+  if (!slug) {
+    return null
+  }
+  if (input.collection === 'articles') {
+    return `${prefix}/articles/${slug}`
+  }
+  if (input.collection === 'projects') {
+    return `${prefix}/projects/${slug}`
+  }
+  return null
+}

@@ -1,6 +1,6 @@
 <template>
   <section class="prose">
-    <ContentRenderer v-if="project" :value="project" class="prose text-ink" />
+    <SiteDraftBody v-if="project" :value="project" />
 
     <div v-if="projects?.length">
       <!-- Experience + Consulting -->

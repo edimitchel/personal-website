@@ -171,6 +171,8 @@
     "cancel": "Annuler",
     "metadata": "Métadonnées",
     "preview": "Aperçu",
+    "openSite": "Voir sur le site",
+    "openSiteHint": "Enregistre le brouillon s'il y a des modifications, puis ouvre la page publique.",
     "compare": "Voir l'autre langue",
     "parallel": {
       "missing": "Pas encore dans l'autre langue",

@@ -171,6 +171,8 @@
     "cancel": "Cancel",
     "metadata": "Metadata",
     "preview": "Preview",
+    "openSite": "View on the site",
+    "openSiteHint": "Saves the draft when there are unsaved changes, then opens the public page.",
     "compare": "Show the other language",
     "parallel": {
       "missing": "Not in the other language yet",

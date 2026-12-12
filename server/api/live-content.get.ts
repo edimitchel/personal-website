@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     ? await resolveRouteFile(routeQuery) ?? ''
     : String(getQuery(event).path ?? '')
   if (!path) {
-    return { source: 'file' as const, markdown: null }
+    return { source: 'file' as const, markdown: null, frontmatter: null }
   }
   const collection = path.split('/')[0] ?? ''
   const target = parseContentPath(collection, path)
@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   const admin = await isSiteAdmin(event)
   const preview = previewEnabled(event)
   if (!admin || !preview) {
-    return selectLiveMarkdown({ admin, preview, draft: null, published: null })
+    return { source: 'file' as const, markdown: null, frontmatter: null }
   }
 
   const draftRow = await readDraft(target.collection, target.path)
@@ -36,11 +36,14 @@ export default defineEventHandler(async (event) => {
       body: row.body,
     }
   }
+  const draft = toCopy(draftRow)
+  const published = toCopy(publishedRow)
+  const selected = selectLiveMarkdown({ admin, preview, draft, published })
+  const row = selected.source === 'draft' ? draft : selected.source === 'published' ? published : null
 
-  return selectLiveMarkdown({
-    admin,
-    preview,
-    draft: toCopy(draftRow),
-    published: toCopy(publishedRow),
-  })
+  return {
+    source: selected.source,
+    markdown: row?.body ?? null,
+    frontmatter: row?.frontmatter ?? null,
+  }
 })

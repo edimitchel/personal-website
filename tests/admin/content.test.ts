@@ -7,7 +7,7 @@ import { inspectHeading } from '../../shared/admin/heading'
 import { untranslatedParagraphs, type ProseBlock } from '../../shared/admin/paragraphs'
 import { articleChoices } from '../../shared/admin/articles'
 import { fileStemFromPath, groupByLocale, localeState, pathForLocale, type ListedDocument } from '../../shared/admin/locales'
-import { matchContentFile, pathsFromGithubTree, routeContentPath } from '../../shared/site/route-content'
+import { matchContentFile, pathsFromGithubTree, publicContentPath, routeContentPath } from '../../shared/site/route-content'
 import { selectLiveMarkdown } from '../../shared/site/live-content'
 import { bootstrapMatches, isAllowedAdminEmail, sessionIsAdmin } from '../../shared/admin/auth'
 import { decidePublish, isAdminApiPath, isAdminPath, parseContentPath } from '../../shared/admin/paths'
@@ -154,6 +154,23 @@ describe('live preview body', () => {
 })
 
 describe('live preview routes', () => {
+  it('maps a content file to its public page', () => {
+    expect(publicContentPath({ collection: 'pages', path: 'pages/fr/about.md', locale: 'fr' })).toBe('/')
+    expect(publicContentPath({ collection: 'pages', path: 'pages/about.md', locale: 'en' })).toBe('/en')
+    expect(publicContentPath({ collection: 'pages', path: 'pages/fr/blog.md', locale: 'fr' })).toBe('/articles')
+    expect(publicContentPath({
+      collection: 'articles',
+      path: 'articles/fr/new-website.md',
+      locale: 'fr',
+      slug: 'new-webpage',
+    })).toBe('/articles/new-webpage')
+    expect(publicContentPath({
+      collection: 'projects',
+      path: 'projects/logitud.md',
+      locale: 'en',
+    })).toBe('/en/projects/logitud')
+  })
+
   it('maps a public page to its content file', () => {
     expect(routeContentPath('/')).toBe('pages/fr/about.md')
     expect(routeContentPath('/en')).toBe('pages/about.md')

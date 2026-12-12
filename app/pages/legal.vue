@@ -1,5 +1,5 @@
 <template>
-    <ContentRenderer v-if="content" :value="content" class="prose text-ink" :data="{ updatedDate }" />
+    <SiteDraftBody v-if="content" :value="content" :data="{ updatedDate }" />
 </template>
 
 <script setup lang="ts">
