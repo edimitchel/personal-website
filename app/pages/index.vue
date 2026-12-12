@@ -1,6 +1,6 @@
 <template>
   <section>
-    <ContentRenderer v-if="about" :value="about" :data="{ experiences }" class="prose text-ink" />
+    <SiteDraftBody v-if="about" :value="about" :data="{ experiences }" />
   </section>
 </template>
 
@@ -54,5 +54,5 @@ if (about) {
   })
 }
 
-defineContentOgImage(about?.ogImage)
+defineContentOgImageFrom(about)
 </script>

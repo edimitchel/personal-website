@@ -1,6 +1,6 @@
 <template>
   <div>
-    <ContentRenderer v-if="blog" :value="blog" class="prose text-ink" />
+    <SiteDraftBody v-if="blog" :value="blog" />
 
     <Posts v-if="posts" :posts="posts" />
   </div>
@@ -20,5 +20,5 @@ useHead(() => ({
   title: () => 'Michel Edighoffer / Articles'
 }))
 
-defineContentOgImage(blog?.ogImage)
+defineContentOgImageFrom(blog)
 </script>

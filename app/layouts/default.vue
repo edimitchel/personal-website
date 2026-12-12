@@ -1,21 +1,24 @@
 <template>
-  <ClientOnly>
-    <Background />
-  </ClientOnly>
-  <LayoutHeader
-    :links
-    :with-emoji="info.withEmoji"
-    :description="info.description"
-    :messages
-    :header-color="headerColor"
-    :emojis="info.emojis"
-    :options="info.options"
-  />
-  <main class="container md:p-16 md:pt-4">
-    <div id="modals" />
-    <slot />
-  </main>
-  <LayoutFooter />
+  <div class="contents">
+    <ClientOnly>
+      <Background />
+    </ClientOnly>
+    <LayoutHeader
+      :links
+      :with-emoji="info.withEmoji"
+      :description="info.description"
+      :messages
+      :header-color="headerColor"
+      :emojis="info.emojis"
+      :options="info.options"
+    />
+    <main class="container md:p-16 md:pt-4">
+      <div id="modals" />
+      <slot />
+    </main>
+    <SitePreviewToggle />
+    <LayoutFooter />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -23,7 +26,7 @@ import { isBirthday } from '~/utils'
 
 const { t } = useI18n()
 const appConfig = useAppConfig()
-const { messages, title, color, withEmoji } = storeToRefs(layoutStore())
+const { messages, color, withEmoji } = storeToRefs(layoutStore())
 
 const links = computed(() => [{
   path: '/',

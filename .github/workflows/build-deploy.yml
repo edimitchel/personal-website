@@ -9,6 +9,9 @@ on:
       - 'server/**'
       - 'public/**'
       - 'scripts/**'
+      - 'shared/**'
+      - 'modules/**'
+      - 'i18n/**'
       - 'transformers/**'
       - 'locales/**'
       - 'content.config.ts'
@@ -86,6 +89,7 @@ jobs:
 
       # Deploy preview — pull requests. wrangler deploy follows the generated
       # config, so this publishes website-preview, not website.
+      # Skip migrations when the build produced none, so a preview is not blocked.
       - name: Deploy to Cloudflare Workers (preview)
         if: github.event_name == 'pull_request'
         run: |
@@ -100,7 +104,19 @@ jobs:
       # Deploy production — main branch only
       - name: Deploy to Cloudflare Workers (production)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: pnpm exec wrangler deploy
+        run: |
+          if compgen -G ".output/server/db/migrations/sqlite/*.sql" > /dev/null; then
+            pnpm exec wrangler d1 migrations apply DB --remote --config .output/server/wrangler.json
+          fi
+          pnpm exec wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Final status
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "Deployment completed."
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "PR validation completed. Preview worker website-preview."
+          fi

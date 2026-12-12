@@ -42,32 +42,47 @@ export default async function useTranslatedContent<
 ) {
     const { locale } = useI18n()
 
-    const { data } = await useAsyncData(`${name}-${locale.value}`, async () => {
-        const contents = await query.all()
+    const { data } = await useAsyncData(`${name}-${locale.value}`, async (nuxtApp) => {
+        // The collection already returns the active locale and falls back to English.
+        const contents = (await query.all() ?? []) as ContentT[]
+        const active = locale.value
+        const matched = contents.filter((item) => {
+            const itemLocale = 'locale' in item && typeof item.locale === 'string' ? item.locale : undefined
+            return !itemLocale || itemLocale === active
+        })
 
-        if (!contents) {
-            return { content: null, isTranslated: false }
-        }
-
-        const currentLanguageContent = contents.filter((c) => c.lang === locale.value);
-
-        const isTranslated = contents.length > 1 || currentLanguageContent.length !== contents.length;
-
-        if (currentLanguageContent.length === 0) {
+        if (!matched.length) {
+            const sample = contents[0]
+            const stem = String(sample?.stem ?? '')
+            const collection = stem.split('/')[0]
+            let isTranslated = false
+            if (sample && (collection === 'pages' || collection === 'articles' || collection === 'projects')) {
+                const locales = await nuxtApp.runWithContext(() => queryCollectionLocales(collection, stem))
+                isTranslated = locales.some(entry => entry.locale !== active)
+            }
+            if (transform) {
+                return transform({ content: [] as ContentT[], isTranslated })
+            }
             return { content: null, isTranslated }
         }
 
-        const result = { content: currentLanguageContent as ContentT[], isTranslated }
+        const result = { content: matched, isTranslated: false }
 
-        // Apply transform function if provided, otherwise return first content by default
         if (transform) {
             return transform(result)
-        } else {
-            // Default behavior: return first content item
-            return {
-                content: currentLanguageContent[0] as ContentT,
-                isTranslated
-            }
+        }
+
+        const item = matched[0] as ContentT
+        const collection = String(item.stem ?? '').split('/')[0]
+        let isTranslated = false
+        if (collection === 'pages' || collection === 'articles' || collection === 'projects') {
+            const locales = await nuxtApp.runWithContext(() => queryCollectionLocales(collection, String(item.stem)))
+            isTranslated = locales.some(entry => entry.locale !== locale.value)
+        }
+
+        return {
+            content: item,
+            isTranslated,
         }
     }, {
         default() {

@@ -11,6 +11,13 @@ type PageOgProps = {
   image?: string
 }
 
+export function defineContentOgImageFrom(content: object | null | undefined) {
+  if (!content || !('ogImage' in content) || !content.ogImage || typeof content.ogImage !== 'object') {
+    return
+  }
+  defineContentOgImage(content.ogImage as ContentOgImage)
+}
+
 export function defineContentOgImage(og?: ContentOgImage) {
   if (!og)
     return

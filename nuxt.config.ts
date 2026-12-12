@@ -7,6 +7,7 @@ export default defineNuxtConfig({
   modules: [
     './modules/incremental-prerender',
     '@nuxthub/core',
+    '@nuxtjs/better-auth',
     '@nuxt/eslint',
     '@nuxt/content',
     '@nuxt/image',
@@ -50,26 +51,6 @@ export default defineNuxtConfig({
     disableTransition: false,
   },
 
-  ui: {
-    prose: true,
-  },
-
-  icon: {
-    serverBundle: {
-      collections: ['mdi', 'logos', 'heroicons', 'line-md', 'ic', 'skill-icons', 'unjs', 'svg-spinners', 'noto-v1'],
-    },
-  },
-
-  mdc: {
-    highlight: {
-      theme: {
-        default: 'github-light',
-        light: 'github-light',
-        dark: 'github-dark',
-      },
-    },
-  },
-
   content: {
     experimental: { nativeSqlite: true },
     preview: {
@@ -84,6 +65,51 @@ export default defineNuxtConfig({
     build: {
       transformers: ['~~/transformers/article-metadata'],
     },
+  },
+
+  mdc: {
+    highlight: {
+      theme: {
+        default: 'github-light',
+        light: 'github-light',
+        dark: 'github-dark',
+      },
+    },
+  },
+
+  ui: {
+    prose: true,
+  },
+
+  runtimeConfig: {
+    githubToken: '',
+    adminEmail: '',
+    adminBootstrapToken: '',
+    authTrustedOrigins: '',
+    githubOauth: {
+      clientId: '',
+      clientSecret: '',
+    },
+    github: {
+      owner: 'edimitchel',
+      repo: 'personal-website',
+      branch: 'content/admin',
+    },
+    translation: {
+      provider: 'xai',
+      baseURL: '',
+      model: '',
+      apiKey: '',
+    },
+  },
+
+  routeRules: {
+    '/admin/login': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'guest', redirectTo: '/admin' } },
+    '/admin': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
+    '/admin/**': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
+    '/en/admin/login': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'guest', redirectTo: '/admin' } },
+    '/en/admin': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
+    '/en/admin/**': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
   },
   experimental: {
     defaults: {
@@ -106,7 +132,7 @@ export default defineNuxtConfig({
       routes: collectPrerenderRoutes(),
       crawlLinks: false,
       failOnError: process.env.NUXT_PRERENDER_FAIL_ON_ERROR === 'true',
-      ignore: ['/_og/**'],
+      ignore: ['/_og/**', '/admin', '/admin/**', '/en/admin', '/en/admin/**'],
     },
   },
 
@@ -121,7 +147,23 @@ export default defineNuxtConfig({
     optimizeDeps: {
       include: [
         '@unhead/schema-org/vue',
+        '@nuxt/ui > prosemirror-state',
+        '@nuxt/ui > prosemirror-transform',
+        '@nuxt/ui > prosemirror-model',
+        '@nuxt/ui > prosemirror-view',
+        '@nuxt/ui > prosemirror-gapcursor',
       ],
+    },
+  },
+
+  auth: {
+    hubSecondaryStorage: false,
+    preserveRedirect: true,
+    redirects: {
+      login: '/admin/login',
+      guest: '/',
+      authenticated: '/admin',
+      logout: '/admin/login',
     },
   },
 
@@ -150,6 +192,12 @@ export default defineNuxtConfig({
     detectBrowserLanguage: {
       useCookie: true,
       cookieKey: 'i18n_redirected',
+    },
+  },
+
+  icon: {
+    serverBundle: {
+      collections: ['mdi', 'logos', 'heroicons', 'lucide', 'line-md', 'ic', 'skill-icons', 'unjs', 'svg-spinners', 'noto-v1'],
     },
   },
 
