@@ -77,25 +77,15 @@ const { data: siblings } = content
   : { data: null }
 
 const store = layoutStore()
-if (content) {
-  store.title = content.title
-  useHead({
-    title: 'Michel Edighoffer / ' + content.title,
-  })
-}
-watch(shown, (value) => {
-  if (!active.value || !value?.title) {
-    return
-  }
-  store.title = value.title
-  useHead({
-    title: 'Michel Edighoffer / ' + value.title,
-  })
+store.title = useAppConfig().information?.title || 'Michel Edighoffer'
+useHead(() => {
+  const title = shown.value?.title || content?.title
+  return title ? { title: String(title) } : {}
 })
 
 defineOgImage('Page', {
   headline: 'Article',
-  title: (content?.title ?? '').replace('Michel Edighoffer / ', ''),
+  title: content?.title ?? '',
   description: content?.description ?? '',
   ...(content?.thumbnail ? { image: content.thumbnail } : {}),
 })

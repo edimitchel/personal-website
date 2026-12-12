@@ -16,8 +16,9 @@ const posts = await useTranslatedContent('articles', queryCollection('articles')
 const store = layoutStore()
 store.notTranslated = !isTranslated
 
+const { t } = useI18n()
 useHead(() => ({
-  title: () => 'Michel Edighoffer / Articles'
+  title: t('header.articles'),
 }))
 
 defineContentOgImageFrom(blog)

@@ -11,49 +11,49 @@
       </UDashboardNavbar>
     </template>
     <template #body>
-    <UAuthForm
-      class="w-full max-w-sm"
-      :schema="schema"
-      :fields="fields"
-      :providers="providers"
-      :title="title"
-      :description="$t('admin.auth.description')"
-      :separator="providers.length ? $t('admin.auth.or') : undefined"
-      :loading="pending"
-      :submit="{ label: submitLabel }"
-      icon="i-lucide-lock"
-      @submit="onSubmit"
-    >
-      <template
-        v-if="formNotice || formError"
-        #validation
+      <UAuthForm
+        class="w-full max-w-sm"
+        :schema="schema"
+        :fields="fields"
+        :providers="providers"
+        :title="title"
+        :description="$t('admin.auth.description')"
+        :separator="providers.length ? $t('admin.auth.or') : undefined"
+        :loading="pending"
+        :submit="{ label: submitLabel }"
+        icon="i-lucide-lock"
+        @submit="onSubmit"
       >
-        <UAlert
-          v-if="formNotice"
-          color="neutral"
-          variant="subtle"
-          icon="i-lucide-info"
-          :title="formNotice"
-        />
-        <UAlert
-          v-else
-          color="error"
-          variant="subtle"
-          icon="i-lucide-circle-alert"
-          :title="formError"
-        />
-      </template>
-      <template #footer>
-        <UButton
-          color="neutral"
-          variant="link"
-          class="px-0"
-          @click="toggleMode"
+        <template
+          v-if="formNotice || formError"
+          #validation
         >
-          {{ mode === 'sign-in' ? $t('admin.auth.createAccount') : $t('admin.auth.haveAccount') }}
-        </UButton>
-      </template>
-    </UAuthForm>
+          <UAlert
+            v-if="formNotice"
+            color="neutral"
+            variant="subtle"
+            icon="i-lucide-info"
+            :title="formNotice"
+          />
+          <UAlert
+            v-else
+            color="error"
+            variant="subtle"
+            icon="i-lucide-circle-alert"
+            :title="formError"
+          />
+        </template>
+        <template #footer>
+          <UButton
+            color="neutral"
+            variant="link"
+            class="px-0"
+            @click="toggleMode"
+          >
+            {{ mode === 'sign-in' ? $t('admin.auth.createAccount') : $t('admin.auth.haveAccount') }}
+          </UButton>
+        </template>
+      </UAuthForm>
     </template>
   </UDashboardPanel>
 </template>
