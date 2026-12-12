@@ -458,9 +458,10 @@ async function logout() {
 
 .admin-editor-toolbar {
   position: sticky;
-  top: var(--admin-head);
-  z-index: 10;
+  top: 0;
+  z-index: 15;
   width: 100%;
+  flex-shrink: 0;
   flex-wrap: wrap;
   border-bottom: 1px solid var(--admin-line);
   background: var(--admin-bg);
@@ -518,10 +519,6 @@ async function logout() {
 @media (min-width: 80rem) {
   .admin-col-head {
     position: static;
-  }
-
-  .admin-editor-toolbar {
-    top: 0;
   }
 
   .admin-split,
