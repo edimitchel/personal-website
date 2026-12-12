@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const target = readContentTarget(parsed.data.collection, parsed.data.path)
-  const prepared = await prepareDraftContent(parsed.data.body, parsed.data.frontmatter)
+  const prepared = await prepareDraftContent(parsed.data.body, parsed.data.frontmatter, target.collection)
   const saved = await saveDraft({
     collection: target.collection,
     path: target.path,

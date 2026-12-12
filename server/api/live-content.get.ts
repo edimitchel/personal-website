@@ -1,3 +1,4 @@
+import { withoutPageTitle } from '~~/shared/admin/heading'
 import { parseContentPath } from '~~/shared/admin/paths'
 import { selectLiveMarkdown, type LiveCopy } from '~~/shared/site/live-content'
 import { parseDraftFrontmatter, readDraft, readPublishedCopy } from '../utils/content-drafts'
@@ -40,10 +41,14 @@ export default defineEventHandler(async (event) => {
   const published = toCopy(publishedRow)
   const selected = selectLiveMarkdown({ admin, preview, draft, published })
   const row = selected.source === 'draft' ? draft : selected.source === 'published' ? published : null
+  const title = String(row?.frontmatter.title ?? '')
+  const markdown = row?.body && target.collection === 'articles'
+    ? withoutPageTitle(row.body, title)
+    : row?.body ?? null
 
   return {
     source: selected.source,
-    markdown: row?.body ?? null,
+    markdown,
     frontmatter: row?.frontmatter ?? null,
   }
 })

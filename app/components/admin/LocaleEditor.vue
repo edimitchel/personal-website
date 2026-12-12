@@ -19,7 +19,7 @@ import type { ContentField } from '~~/shared/admin/collections'
 import { isContentCollection } from '~~/shared/admin/collections'
 import { splitFrontmatter } from '~~/shared/admin/document'
 import { localeFromContentPath } from '~~/shared/admin/articles'
-import { inspectHeading } from '~~/shared/admin/heading'
+import { articleDocument, inspectHeading } from '~~/shared/admin/heading'
 
 const props = defineProps<{
   collection: string
@@ -62,7 +62,7 @@ const { data } = await useFetch('/api/admin/document', {
 
 function composed() {
   const title = documentTitle.value.trim()
-  if (!title || /::about\b/i.test(body.value)) {
+  if (!title || props.collection === 'articles' || /::about\b/i.test(body.value)) {
     return body.value
   }
   if (body.value.trimStart().startsWith('# ')) {
@@ -105,13 +105,17 @@ watch(data, async (document) => {
     return
   }
   const aboutDocument = /::about\b/i.test(sourceBody)
+  const recorded = String(split.fields.title ?? '').trim()
+  const article = document.collection === 'articles'
+    ? articleDocument(recorded, sourceBody, heading)
+    : null
   applying.value = true
   form.value = split.fields
   extrasText.value = JSON.stringify(split.extras, null, 2)
-  recordedTitle.value = String(split.fields.title ?? '')
-  documentTitle.value = heading.title || (aboutDocument ? heading.later : '')
-  laterHeading.value = aboutDocument ? '' : heading.later
-  body.value = aboutDocument ? sourceBody : heading.rest
+  recordedTitle.value = recorded
+  documentTitle.value = article?.title || heading.title || (aboutDocument ? heading.later : '')
+  laterHeading.value = aboutDocument || article ? '' : heading.later
+  body.value = article?.body ?? (aboutDocument ? sourceBody : heading.rest)
   markdown.value = composed()
   doc.value = { ...form.value, title: documentTitle.value }
   applying.value = false

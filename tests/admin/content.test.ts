@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import Database from 'better-sqlite3'
 import { displayTitle, illustrationFromFrontmatter, mergeFrontmatter, slugFromTitle, splitFrontmatter } from '../../shared/admin/document'
-import { inspectHeading } from '../../shared/admin/heading'
+import { articleDocument, inspectHeading, withoutPageTitle } from '../../shared/admin/heading'
 import { untranslatedParagraphs, type ProseBlock } from '../../shared/admin/paragraphs'
 import { articleChoices } from '../../shared/admin/articles'
 import { fileStemFromPath, groupByLocale, localeState, pathForLocale, type ListedDocument } from '../../shared/admin/locales'
@@ -259,6 +259,21 @@ describe('document title', () => {
     const heading = await inspectHeading('Intro.\n\n# Plus bas\n')
     expect(heading.title).toBe('')
     expect(heading.later).toBe('Plus bas')
+  })
+
+  it('keeps an article title in one place', async () => {
+    const same = await inspectHeading('# Atom\n\nLe texte.\n')
+    expect(articleDocument('Atom', '# Atom\n\nLe texte.\n', same)).toEqual({
+      title: 'Atom',
+      body: 'Le texte.\n',
+    })
+    const different = await inspectHeading('# Une section\n\nLe texte.\n')
+    expect(articleDocument('Atom', '# Une section\n\nLe texte.\n', different)).toEqual({
+      title: 'Atom',
+      body: '# Une section\n\nLe texte.\n',
+    })
+    expect(withoutPageTitle('# Atom\n\nLe texte.\n', 'Atom')).toBe('Le texte.\n')
+    expect(withoutPageTitle('Le texte.\n', 'Atom')).toBe('Le texte.\n')
   })
 })
 

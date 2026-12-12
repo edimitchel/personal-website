@@ -77,7 +77,6 @@ const { data: siblings } = content
   : { data: null }
 
 const store = layoutStore()
-store.title = useAppConfig().information?.title || 'Michel Edighoffer'
 useHead(() => {
   const title = shown.value?.title || content?.title
   return title ? { title: String(title) } : {}

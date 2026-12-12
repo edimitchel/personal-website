@@ -290,7 +290,7 @@ async function createDraft() {
         collection: collection.value,
         path: resolvedPath.value,
         frontmatter: { title },
-        body: `# ${title}\n`,
+        body: collection.value === 'articles' ? '' : `# ${title}\n`,
       },
     })
     await refresh()

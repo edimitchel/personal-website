@@ -11,6 +11,12 @@
         class="admin-preview prose max-w-[600px]"
         :class="bare ? '' : 'mx-auto'"
       >
+        <h1
+          v-if="pageTitle"
+          class="mt-0 text-center text-balance"
+        >
+          {{ pageTitle }}
+        </h1>
         <Suspense>
           <Markdown
             :value="rendered"
@@ -45,6 +51,7 @@ const props = defineProps<{
   source: string
   bare?: boolean
   doc?: Record<string, unknown>
+  pageTitle?: string
 }>()
 
 function withDocument(source: string) {

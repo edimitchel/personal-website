@@ -7,14 +7,11 @@ export default defineNuxtRouteMiddleware((to) => {
   store.notTranslated = false
   store.color = undefined
 
-  // Only reset title on non-detail pages — slug pages set their own title
-  if (!to.params.slug) {
-    store.title = appConfigTitle!
-  }
-
-  // Only project detail pages swap the header image
+  // Project pages set their own header title. Articles keep the site name:
+  // their title is the page heading, not a second header.
   const isProjectDetail = /^\/(?:en\/)?projects\/[^/]+\/?$/.test(to.path)
   if (!isProjectDetail) {
+    store.title = appConfigTitle!
     store.setDefaultHeaderImage()
   }
 })

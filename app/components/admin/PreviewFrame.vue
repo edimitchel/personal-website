@@ -20,6 +20,7 @@
               bare
               :source="source"
               :doc="doc"
+              :page-title="pageTitle"
             />
           </div>
         </div>
@@ -40,6 +41,7 @@
           bare
           :source="source"
           :doc="doc"
+          :page-title="pageTitle"
         />
       </div>
     </div>
@@ -50,6 +52,7 @@
 defineProps<{
   source: string
   doc?: Record<string, unknown>
+  pageTitle?: string
   size: 'wide' | 'tablet' | 'phone'
   bare?: boolean
 }>()

@@ -279,6 +279,7 @@
                 bare
                 :source="sourceFor('fr')"
                 :doc="docFor('fr')"
+                :page-title="pageTitleFor('fr')"
                 :size="previewSize"
               />
             </div>
@@ -292,6 +293,7 @@
                 bare
                 :source="sourceFor('en')"
                 :doc="docFor('en')"
+                :page-title="pageTitleFor('en')"
                 :size="previewSize"
               />
             </div>
@@ -301,6 +303,7 @@
           v-else-if="viewMode !== 'edit'"
           :source="previewSource"
           :doc="previewDoc"
+          :page-title="pageTitleFor(currentLocale)"
           :size="previewSize"
         />
         <div
@@ -389,7 +392,7 @@
 import { collectionDefinitions, isContentCollection } from '~~/shared/admin/collections'
 import { mergeFrontmatter, splitFrontmatter } from '~~/shared/admin/document'
 import type { TranslationDocument } from '~~/shared/admin/manual-translation'
-import { ensureHeading, inspectHeading } from '~~/shared/admin/heading'
+import { articleDocument, ensureHeading, inspectHeading, withoutPageTitle } from '~~/shared/admin/heading'
 import { contentLocales, fileStemFromPath, isFileStem, pathForLocale, type ContentLocale, type LocaleEntry } from '~~/shared/admin/locales'
 import { publicContentPath } from '~~/shared/site/route-content'
 import { blankColumn } from '~~/shared/admin/blocks'
@@ -518,7 +521,7 @@ const fileStem = computed(() => {
 })
 const hasAbout = computed(() => /::about\b/i.test(body.value))
 const previewSource = computed(() => {
-  if (hasAbout.value || !documentTitle.value.trim()) {
+  if (hasAbout.value || collection.value === 'articles' || !documentTitle.value.trim()) {
     return body.value
   }
   return `# ${documentTitle.value.trim()}\n\n${body.value}`
@@ -597,6 +600,14 @@ function pathFor(locale: ContentLocale) {
 
 function sourceFor(locale: ContentLocale) {
   return locale === currentLocale.value ? previewSource.value : otherMarkdown.value
+}
+
+function pageTitleFor(locale: ContentLocale) {
+  if (collection.value !== 'articles') {
+    return ''
+  }
+  const doc = locale === currentLocale.value ? previewDoc.value : otherDoc.value
+  return String(doc.title ?? '').trim()
 }
 
 const showBlockProposals = computed(() => {
@@ -911,9 +922,13 @@ watch([languageMode, localeInfo], () => {
 })
 
 const heading = computed(() => {
-  const title = form.value.title
-  if (typeof title === 'string' && title.trim()) {
-    return title.trim()
+  const edited = documentTitle.value.trim()
+  if (edited) {
+    return edited
+  }
+  const stored = form.value.title
+  if (typeof stored === 'string' && stored.trim()) {
+    return stored.trim()
   }
   return path.value.split('/').at(-1) || t('admin.open')
 })
@@ -985,13 +1000,17 @@ async function snapshotFromContent(frontmatter: Record<string, unknown>, sourceB
   const split = splitFrontmatter(collection.value, frontmatter)
   const heading = await inspectHeading(sourceBody)
   const aboutDocument = /::about\b/i.test(sourceBody)
+  const recorded = String(split.fields.title ?? '').trim()
+  const article = collection.value === 'articles'
+    ? articleDocument(recorded, sourceBody, heading)
+    : null
   return {
     form: split.fields,
     extras: JSON.stringify(split.extras, null, 2),
-    recorded: String(split.fields.title ?? ''),
-    title: heading.title || (aboutDocument ? heading.later : ''),
-    later: aboutDocument ? '' : heading.later,
-    body: aboutDocument ? sourceBody : heading.rest,
+    recorded,
+    title: article?.title || heading.title || (aboutDocument ? heading.later : ''),
+    later: aboutDocument || article ? '' : heading.later,
+    body: article?.body ?? (aboutDocument ? sourceBody : heading.rest),
   }
 }
 
@@ -1140,7 +1159,9 @@ async function save() {
   }
 
   const title = documentTitle.value.trim()
-  const draftBody = await ensureHeading(body.value, title)
+  const draftBody = collection.value === 'articles'
+    ? withoutPageTitle(body.value, title)
+    : await ensureHeading(body.value, title)
   pendingAction.value = 'save'
   try {
     await $fetch('/api/admin/drafts', {
@@ -1170,12 +1191,18 @@ async function save() {
         otherExtraFields = {}
       }
       const otherHeading = await inspectHeading(otherMarkdown.value)
-      const otherTitle = otherHeading.title || String(otherFields.title ?? '').trim()
+      const otherStored = String(otherFields.title ?? '').trim()
+      const otherArticle = collection.value === 'articles'
+        ? articleDocument(otherStored, otherMarkdown.value, otherHeading)
+        : null
+      const otherTitle = otherArticle?.title || otherHeading.title || otherStored
       if (!otherTitle) {
         toast.add({ title: t('admin.missingTitle'), color: 'warning' })
       }
       else if (otherPath) {
-        const otherBody = await ensureHeading(otherHeading.title ? otherHeading.rest : otherMarkdown.value, otherTitle)
+        const otherBody = collection.value === 'articles'
+          ? withoutPageTitle(otherArticle?.body ?? otherMarkdown.value, otherTitle)
+          : await ensureHeading(otherHeading.title ? otherHeading.rest : otherMarkdown.value, otherTitle)
       await $fetch('/api/admin/drafts', {
         method: 'PUT',
         body: {

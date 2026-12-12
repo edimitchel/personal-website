@@ -52,6 +52,27 @@ export async function inspectHeading(body: string) {
   }
 }
 
+export function withoutPageTitle(body: string, title: string) {
+  const trimmed = title.trim().replace(/\s+/g, ' ')
+  if (!trimmed) {
+    return body
+  }
+  const match = body.match(/^#\s+([^\n]*)(?:\n|$)/)
+  const heading = match?.[1]?.replace(/\s+/g, ' ').trim()
+  if (!match || heading !== trimmed) {
+    return body
+  }
+  return body.slice(match[0].length).replace(/^\n/, '')
+}
+
+export function articleDocument(frontmatterTitle: string, body: string, heading: { title: string, rest: string }) {
+  const recorded = frontmatterTitle.trim()
+  if (heading.title && (!recorded || heading.title === recorded)) {
+    return { title: heading.title || recorded, body: heading.rest }
+  }
+  return { title: recorded, body }
+}
+
 export async function ensureHeading(body: string, title: string) {
   const trimmed = title.trim()
   const document = await parseMarkdown(body)
