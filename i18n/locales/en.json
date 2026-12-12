@@ -261,6 +261,7 @@
     },
     "documentTitle": "Document title",
     "storedTitle": "Saved as title: {title}",
+    "useSlug": "Use “{slug}”",
     "missingTitle": "Add a title to save. It is the first heading of the document.",
     "useHeading": "Use as title: {title}",
     "useRecorded": "Use the saved title: {title}",

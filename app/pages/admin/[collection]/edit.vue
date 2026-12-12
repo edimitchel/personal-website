@@ -109,6 +109,18 @@
               @click="discardOpen = true"
             />
           </UTooltip>
+          <UTooltip :text="translateHint">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              icon="i-lucide-languages"
+              :aria-label="translateHint"
+              :disabled="pendingAction !== ''"
+              :loading="translating"
+              @click="translateOther"
+            />
+          </UTooltip>
           <UTooltip :text="$t('admin.openSiteHint')">
             <UButton
               color="neutral"
@@ -458,7 +470,7 @@ const { data, error, refresh, status } = await useFetch('/api/admin/document', {
   watch: [path, collection],
 })
 
-const { data: localeInfo, status: localeStatus } = await useFetch<{ locales: LocaleEntry[] }>('/api/admin/locales', {
+const { data: localeInfo, status: localeStatus } = await useFetch<{ locales: LocaleEntry[], translationReady?: boolean }>('/api/admin/locales', {
   query: computed(() => ({
     collection: collection.value,
     stem: fileStem.value,
@@ -569,6 +581,21 @@ function prepareBlank() {
   recordedTitle.value = ''
   body.value = ''
   savedState.value = currentSnapshot()
+}
+
+const translateTarget = computed<ContentLocale>(() => currentLocale.value === 'fr' ? 'en' : 'fr')
+const translateHint = computed(() => t('admin.translateTo', { locale: t(`admin.locales.${translateTarget.value}`) }))
+
+async function translateOther() {
+  if (!localeInfo.value?.translationReady) {
+    toast.add({ title: t('admin.translateUnavailable'), color: 'warning' })
+    return
+  }
+  offerLocale.value = translateTarget.value
+  if (languageMode.value !== 'both') {
+    languageMode.value = 'both'
+  }
+  await proposeTranslation()
 }
 
 async function proposeTranslation() {

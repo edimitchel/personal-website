@@ -52,9 +52,16 @@ const props = defineProps<{
 }>()
 
 const model = defineModel<string>({ required: true })
+const form = defineModel<Record<string, unknown>>('form', { required: true })
 const tiptap = shallowRef<Editor | null>(null)
+const draft = reactive({ form: form.value })
+
+watch(form, (value) => {
+  draft.form = value
+})
 
 function bind(editor: Editor) {
+  ;(editor.storage as { adminDraft?: { form: Record<string, unknown> } }).adminDraft = draft
   if (tiptap.value !== editor) {
     tiptap.value = editor
     installExternalContent(editor)

@@ -24,6 +24,11 @@
         @click="documentTitle = recordedTitle"
       />
     </AdminDocumentTitle>
+    <AdminSlugField
+      v-if="!hasAbout && hasSlug"
+      v-model="slug"
+      :title="documentTitle"
+    />
     <AdminFrontmatterForm
       v-if="fields"
       v-model="form"
@@ -38,9 +43,10 @@
       {{ $t('admin.missingTitle') }}
     </p>
   </div>
-  <AdminContentEditor
+    <AdminContentEditor
     v-if="!hideEditor"
     v-model="body"
+    v-model:form="form"
     :reset-key="resetKey"
   />
 </template>
@@ -60,12 +66,19 @@ const props = defineProps<{
 }>()
 
 const visibleFields = computed(() => {
-  const hidden = new Set(props.hasAbout ? ['title', 'description'] : ['title'])
+  const hidden = new Set(props.hasAbout ? ['title', 'description', 'slug'] : ['title', 'slug'])
   return (props.fields ?? []).filter(field => !hidden.has(field.key))
 })
+const hasSlug = computed(() => (props.fields ?? []).some(field => field.key === 'slug'))
 
 const documentTitle = defineModel<string>('title', { required: true })
 const body = defineModel<string>('body', { required: true })
 const form = defineModel<Record<string, unknown>>('form', { required: true })
 const extras = defineModel<string>('extras', { required: true })
+const slug = computed({
+  get: () => String(form.value.slug ?? ''),
+  set: (value: string) => {
+    form.value = { ...form.value, slug: value }
+  },
+})
 </script>

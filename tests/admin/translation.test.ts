@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { hashMarkdown } from '../../shared/admin/locales'
-import { draftFromTranslation, resolveTranslationSetup, unwrapTranslation } from '../../server/utils/translation'
+import { draftFromTranslation, resolveTranslationSetup, unwrapTranslation, withMistralFallback } from '../../server/utils/translation'
 
 describe('translation helpers', () => {
   it('falls back to xai when the provider is unknown', () => {
@@ -10,6 +10,18 @@ describe('translation helpers', () => {
       model: 'grok-4',
       apiKey: 'key',
     })
+  })
+
+  it('uses a local Mistral key when the Nuxt translation key is empty', () => {
+    const fallback = withMistralFallback(resolveTranslationSetup({ apiKey: '' }), 'local-key')
+    expect(fallback).toMatchObject({
+      id: 'mistral',
+      baseURL: 'https://api.mistral.ai/v1',
+      model: 'mistral-small-latest',
+      apiKey: 'local-key',
+    })
+    expect(withMistralFallback(resolveTranslationSetup({ apiKey: 'nuxt-key' }), 'local-key').apiKey).toBe('nuxt-key')
+    expect(withMistralFallback(resolveTranslationSetup({ apiKey: '' }), 'your_mistral_api_key_here').apiKey).toBe('')
   })
 
   it('treats an empty key, url, or model as not ready', () => {

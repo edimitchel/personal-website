@@ -40,9 +40,26 @@ export function resolveTranslationSetup(config: {
   }
 }
 
+export function withMistralFallback(setup: ReturnType<typeof resolveTranslationSetup>, mistralApiKey?: string) {
+  if (setup.apiKey) {
+    return setup
+  }
+  const key = String(mistralApiKey || '').trim()
+  if (!key || key === 'your_mistral_api_key_here') {
+    return setup
+  }
+  return resolveTranslationSetup({
+    provider: 'mistral',
+    apiKey: key,
+  })
+}
+
 export function translationSetup() {
   const config = useRuntimeConfig()
-  return resolveTranslationSetup(config.translation)
+  return withMistralFallback(
+    resolveTranslationSetup(config.translation),
+    process.env.MISTRAL_API_KEY,
+  )
 }
 
 export function unwrapTranslation(text: string) {

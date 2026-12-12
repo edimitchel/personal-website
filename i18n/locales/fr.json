@@ -261,6 +261,7 @@
     },
     "documentTitle": "Titre du document",
     "storedTitle": "Sera enregistré comme titre : {title}",
+    "useSlug": "Utiliser « {slug} »",
     "missingTitle": "Ajoutez un titre pour enregistrer. C'est le premier titre du document.",
     "useHeading": "Utiliser comme titre : {title}",
     "useRecorded": "Reprendre le titre enregistré : {title}",

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import Database from 'better-sqlite3'
-import { displayTitle, illustrationFromFrontmatter, mergeFrontmatter, splitFrontmatter } from '../../shared/admin/document'
+import { displayTitle, illustrationFromFrontmatter, mergeFrontmatter, slugFromTitle, splitFrontmatter } from '../../shared/admin/document'
 import { inspectHeading } from '../../shared/admin/heading'
 import { untranslatedParagraphs, type ProseBlock } from '../../shared/admin/paragraphs'
 import { articleChoices } from '../../shared/admin/articles'
@@ -259,6 +259,13 @@ describe('document title', () => {
     const heading = await inspectHeading('Intro.\n\n# Plus bas\n')
     expect(heading.title).toBe('')
     expect(heading.later).toBe('Plus bas')
+  })
+})
+
+describe('slug suggestion', () => {
+  it('builds a slug from the title without applying it', () => {
+    expect(slugFromTitle('Développeur Web Full Stack & Innovateur Numérique')).toBe('developpeur-web-full-stack-innovateur-numerique')
+    expect(slugFromTitle('  ')).toBe('')
   })
 })
 

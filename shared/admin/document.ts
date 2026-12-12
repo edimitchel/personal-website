@@ -21,6 +21,15 @@ export function contentSlug(data: Record<string, unknown>, fallback: string) {
   return slug || fallback
 }
 
+export function slugFromTitle(title: string) {
+  return title
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
 export function illustrationFromFrontmatter(data: Record<string, unknown>) {
   for (const key of ['thumbnail', 'image']) {
     const value = data[key]

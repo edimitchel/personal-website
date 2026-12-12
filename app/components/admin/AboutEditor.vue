@@ -16,25 +16,33 @@
       </template>
       <template #content>
         <div class="grid gap-4 px-1 pt-3">
-          <UFormField :label="$t('admin.documentTitle')">
-            <UInput
-              v-model="content.title"
-              :placeholder="$t('admin.documentTitle')"
-              class="w-full"
+          <div class="grid gap-1">
+            <UFormField :label="$t('admin.documentTitle')">
+              <UInput
+                v-model="content.title"
+                :placeholder="$t('admin.documentTitle')"
+                class="w-full"
+              />
+            </UFormField>
+            <p
+              v-if="content.title.trim()"
+              class="text-muted text-sm"
+            >
+              {{ $t('admin.storedTitle', { title: content.title.trim() }) }}
+            </p>
+            <p
+              v-else
+              class="text-error text-sm"
+            >
+              {{ $t('admin.missingTitle') }}
+            </p>
+            <AdminSlugField
+              v-if="draft"
+              :model-value="String(draft.form.slug ?? '')"
+              :title="content.title"
+              @update:model-value="draft.form.slug = String($event ?? '')"
             />
-          </UFormField>
-          <p
-            v-if="content.title.trim()"
-            class="text-muted text-sm"
-          >
-            {{ $t('admin.storedTitle', { title: content.title.trim() }) }}
-          </p>
-          <p
-            v-else
-            class="text-error text-sm"
-          >
-            {{ $t('admin.missingTitle') }}
-          </p>
+          </div>
           <UFormField :label="$t('admin.fields.description')">
             <UTextarea
               v-model="content.description"
@@ -280,6 +288,10 @@
 
 <script setup lang="ts">
 import type { AboutContent } from '~~/shared/admin/about-document'
+
+defineProps<{
+  draft?: { form: Record<string, unknown> }
+}>()
 
 const content = defineModel<AboutContent>({ required: true })
 </script>

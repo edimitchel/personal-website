@@ -10,6 +10,7 @@
       <AdminAboutEditor
         v-if="content"
         v-model="content"
+        :draft="draft"
       />
     </div>
   </NodeViewWrapper>
@@ -22,6 +23,7 @@ import { readAbout, writeAboutBlock } from '~~/shared/admin/about-document'
 
 const props = defineProps(nodeViewProps)
 const content = ref<AboutContent | null>(null)
+const draft = (props.editor.storage as { adminDraft?: { form: Record<string, unknown> } }).adminDraft
 let skipWrite = true
 
 watch(() => props.node.attrs.raw, async (raw: string) => {
