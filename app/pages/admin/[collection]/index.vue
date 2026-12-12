@@ -39,20 +39,28 @@
         </div>
 
         <UAlert
-          v-if="error"
+          v-if="error && !listReady"
           color="error"
           variant="subtle"
           :title="$t('admin.loadError')"
         />
         <div
-          v-else-if="status === 'pending' && !data"
+          v-else-if="!listReady"
           class="admin-list"
+          aria-busy="true"
+          :aria-label="$t('admin.loading')"
         >
-          <USkeleton
-            v-for="index in 4"
+          <div
+            v-for="index in 6"
             :key="index"
-            class="mx-[var(--admin-pad)] my-2 h-12"
-          />
+            class="admin-list-row is-placeholder"
+          >
+            <USkeleton class="h-[3.25rem] w-[6.5rem] shrink-0 rounded-md" />
+            <span class="min-w-0 flex-1">
+              <USkeleton class="mb-1 h-4 w-2/5" />
+              <USkeleton class="h-3 w-3/5" />
+            </span>
+          </div>
         </div>
         <p
           v-else-if="!filtered.length"
@@ -178,10 +186,14 @@ const createOpen = ref(false)
 const createError = ref('')
 
 const { data, error, refresh, status } = await useFetch('/api/admin/entries', {
+  lazy: true,
+  server: false,
   query: computed(() => ({ collection: collection.value })),
 })
+trackAdminLoading(status)
 
-const entries = computed(() => data.value?.entries ?? [])
+const listReady = computed(() => data.value?.collection === collection.value)
+const entries = computed(() => listReady.value ? data.value?.entries ?? [] : [])
 const title = computed(() => {
   return isContentCollection(collection.value)
     ? t(`admin.collections.${collection.value}`)

@@ -96,7 +96,7 @@
             </UTooltip>
           </UDropdownMenu>
           <UTooltip
-            v-if="data?.draft"
+            v-if="editorLive && data?.draft"
             :text="$t('admin.discard')"
           >
             <UButton
@@ -116,7 +116,7 @@
               size="sm"
               icon="i-lucide-languages"
               :aria-label="translateHint"
-              :disabled="pendingAction !== ''"
+              :disabled="!editorLive || pendingAction !== ''"
               :loading="translating"
               @click="translateOther"
             />
@@ -128,7 +128,7 @@
               size="sm"
               icon="i-lucide-external-link"
               :aria-label="$t('admin.openSite')"
-              :disabled="pendingAction !== ''"
+              :disabled="!editorLive || pendingAction !== ''"
               :loading="pendingAction === 'open'"
               @click="openOnSite"
             />
@@ -145,7 +145,7 @@
                 size="sm"
                 icon="i-lucide-upload"
                 :aria-label="$t('admin.publish')"
-                :disabled="!data?.draft || dirty || pendingAction !== ''"
+                :disabled="!editorLive || !data?.draft || dirty || pendingAction !== ''"
                 :loading="pendingAction === 'publish'"
                 @click="publish"
               />
@@ -155,7 +155,7 @@
                 size="sm"
                 icon="i-lucide-save"
                 :aria-label="$t('admin.save')"
-                :disabled="!canSave || pendingAction !== ''"
+                :disabled="!editorLive || !canSave || pendingAction !== ''"
                 :loading="pendingAction === 'save'"
                 @click="save"
               />
@@ -167,15 +167,7 @@
 
     <template #body>
       <div
-        v-if="localePending && !localeInfo"
-        class="admin-page"
-      >
-        <USkeleton class="h-8 w-48" />
-        <USkeleton class="h-64" />
-      </div>
-
-      <div
-        v-else-if="!path || (error && !isBlankLocale)"
+        v-if="!path || (documentSettled && !documentReady && error && !isBlankLocale && !localePending)"
         class="admin-page"
       >
         <UAlert
@@ -187,10 +179,13 @@
       </div>
 
       <div
-        v-else-if="!isBlankLocale && status === 'pending' && !data"
+        v-else-if="!documentReady && !isBlankLocale"
         class="admin-page"
+        aria-busy="true"
+        :aria-label="$t('admin.loading')"
       >
-        <USkeleton class="h-8 w-48" />
+        <USkeleton class="h-9 w-2/3" />
+        <USkeleton class="h-24" />
         <USkeleton class="h-64" />
       </div>
 
@@ -213,6 +208,7 @@
           <div
             :ref="(el) => setEditorScroll(locale, el)"
             class="admin-col-scroll"
+            :class="{ 'is-proposal-root': locale === 'fr' && showBlockProposals }"
           >
             <AdminDocumentFields
               v-if="locale === currentLocale"
@@ -237,6 +233,13 @@
               :fields="editorFields"
               :reset-key="otherReset"
               @loaded="captureOther"
+            />
+            <AdminBlockDiff
+              v-if="locale === 'fr' && showBlockProposals"
+              :french="sourceFor('fr')"
+              :english="sourceFor('en')"
+              :anchor="frenchEditor"
+              @update:english="applyEnglish"
             />
           </div>
         </section>
@@ -337,6 +340,7 @@ import { mergeFrontmatter, splitFrontmatter } from '~~/shared/admin/document'
 import { ensureHeading, inspectHeading } from '~~/shared/admin/heading'
 import { contentLocales, fileStemFromPath, isFileStem, pathForLocale, type ContentLocale, type LocaleEntry } from '~~/shared/admin/locales'
 import { publicContentPath } from '~~/shared/site/route-content'
+import { blankColumn } from '~~/shared/admin/blocks'
 
 definePageMeta({
   layout: 'admin',
@@ -462,6 +466,8 @@ const previewDoc = computed(() => ({
 const canSave = computed(() => Boolean(documentTitle.value.trim()))
 
 const { data, error, refresh, status } = await useFetch('/api/admin/document', {
+  lazy: true,
+  server: false,
   query: computed(() => ({
     collection: collection.value,
     path: path.value,
@@ -469,8 +475,11 @@ const { data, error, refresh, status } = await useFetch('/api/admin/document', {
   immediate: path.value.length > 0,
   watch: [path, collection],
 })
+trackAdminLoading(status)
 
 const { data: localeInfo, status: localeStatus } = await useFetch<{ locales: LocaleEntry[], translationReady?: boolean }>('/api/admin/locales', {
+  lazy: true,
+  server: false,
   query: computed(() => ({
     collection: collection.value,
     stem: fileStem.value,
@@ -478,7 +487,13 @@ const { data: localeInfo, status: localeStatus } = await useFetch<{ locales: Loc
   immediate: isFileStem(fileStem.value),
   watch: [fileStem, collection],
 })
+trackAdminLoading(localeStatus)
 const localePending = computed(() => localeStatus.value === 'pending')
+const documentReady = computed(() => {
+  const document = data.value
+  return Boolean(document && document.path === path.value && document.collection === collection.value)
+})
+const documentSettled = computed(() => status.value === 'success' || status.value === 'error')
 
 function localeEntry(locale: ContentLocale) {
   return localeInfo.value?.locales.find(item => item.locale === locale)
@@ -493,12 +508,13 @@ function localeAvailable(locale: ContentLocale) {
 }
 
 const isBlankLocale = computed(() => {
-  if (data.value || status.value === 'pending' || localePending.value) {
+  if (documentReady.value || status.value === 'pending' || status.value === 'idle' || localePending.value) {
     return false
   }
   const entry = localeEntry(currentLocale.value)
   return Boolean(error.value && entry && !entry.exists && !entry.hasDraft)
 })
+const editorLive = computed(() => documentReady.value || isBlankLocale.value)
 const shownLocales = computed(() => languageMode.value === 'both' ? [...contentLocales] : [languageMode.value])
 const offerTarget = computed<ContentLocale>(() => offerLocale.value ?? currentLocale.value)
 const sourceEntry = computed(() => {
@@ -517,6 +533,20 @@ function pathFor(locale: ContentLocale) {
 
 function sourceFor(locale: ContentLocale) {
   return locale === currentLocale.value ? previewSource.value : otherMarkdown.value
+}
+
+const showBlockProposals = computed(() => {
+  return languageMode.value === 'both'
+    && viewMode.value !== 'preview'
+    && blankColumn(sourceFor('fr'), sourceFor('en')) === null
+})
+
+async function applyEnglish(markdown: string) {
+  if (currentLocale.value === 'en') {
+    await applyToCurrent(markdown)
+    return
+  }
+  otherMarkdown.value = markdown
 }
 
 function docFor(locale: ContentLocale) {
@@ -832,10 +862,28 @@ watch(path, (next, previous) => {
   publicState.value = ''
   draftDiffersFromPublic.value = false
   otherCaptured.value = false
+  otherMarkdown.value = ''
+  otherDoc.value = {}
+  otherExtras.value = '{}'
+  otherBaseline.value = ''
+  otherDocBaseline.value = '{}'
+  otherExtrasBaseline.value = '{}'
+  offerLocale.value = null
+  offered.value = []
+  if (data.value?.path === next && data.value.collection === collection.value) {
+    return
+  }
+  form.value = {}
+  extrasText.value = '{}'
+  body.value = ''
+  documentTitle.value = ''
+  laterHeading.value = ''
+  recordedTitle.value = ''
+  loadedPath.value = ''
 })
 
 watch(data, async (document) => {
-  if (!document || !isContentCollection(document.collection)) {
+  if (!document || document.path !== path.value || document.collection !== collection.value || !isContentCollection(document.collection)) {
     return
   }
   const openedPath = path.value
@@ -883,7 +931,7 @@ function readExtras() {
 }
 
 async function save() {
-  if (!isContentCollection(collection.value) || pendingAction.value || !canSave.value) {
+  if (!editorLive.value || !isContentCollection(collection.value) || pendingAction.value || !canSave.value) {
     return false
   }
   let extras: Record<string, unknown>
@@ -1039,7 +1087,7 @@ async function applyToCurrent(markdown: string) {
 }
 
 async function publish() {
-  if (!data.value?.draft || dirty.value || pendingAction.value) {
+  if (!documentReady.value || !data.value?.draft || dirty.value || pendingAction.value) {
     return
   }
   pendingAction.value = 'publish'
@@ -1107,6 +1155,10 @@ useHead({
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+.admin-col-scroll.is-proposal-root {
+  position: relative;
 }
 
 @media (max-width: 63.99rem) {

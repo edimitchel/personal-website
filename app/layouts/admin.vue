@@ -1,5 +1,15 @@
 <template>
-  <UDashboardGroup class="admin-shell flex-col">
+  <UDashboardGroup
+    class="admin-shell flex-col"
+    :aria-busy="loading > 0"
+  >
+    <div
+      class="admin-loading"
+      :class="{ 'is-on': loading > 0 }"
+      role="progressbar"
+      :aria-hidden="loading === 0"
+      :aria-label="$t('admin.loading')"
+    />
     <header class="admin-bar">
       <NuxtLink
         to="/admin"
@@ -39,6 +49,7 @@ useSeoMeta({
 })
 
 const { loggedIn, signOut } = useUserSession()
+const loading = useAdminLoading()
 const signingOut = ref(false)
 
 async function logout() {
@@ -54,6 +65,7 @@ async function logout() {
 
 <style>
 .admin-shell {
+  position: relative;
   --admin-bg: #fafafa;
   --admin-text: #18181b;
   --admin-muted: #3f3f46;
@@ -87,6 +99,49 @@ async function logout() {
   --admin-line: #4a4a52;
   --ui-bg-accented: #222226;
   color-scheme: dark;
+}
+
+.admin-loading {
+  position: absolute;
+  z-index: 40;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.admin-loading.is-on {
+  opacity: 1;
+}
+
+.admin-loading::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 35%;
+  height: 100%;
+  background: var(--admin-text);
+}
+
+.admin-loading.is-on::before {
+  animation: admin-loading 1.1s ease-in-out infinite;
+}
+
+@keyframes admin-loading {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(380%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-loading.is-on::before {
+    width: 100%;
+    animation: none;
+    opacity: 0.4;
+  }
 }
 
 .admin-bar {
@@ -206,6 +261,16 @@ async function logout() {
 .admin-list-row:focus-visible {
   background: var(--ui-bg-accented);
   outline: none;
+}
+
+.admin-index-row.is-placeholder,
+.admin-list-row.is-placeholder {
+  cursor: default;
+}
+
+.admin-index-row.is-placeholder:hover,
+.admin-list-row.is-placeholder:hover {
+  background: transparent;
 }
 
 .admin-segment {

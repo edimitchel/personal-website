@@ -149,6 +149,7 @@
     "empty": "Aucun contenu dans cette collection.",
     "notFound": "Contenu introuvable.",
     "loadError": "Impossible de charger l'administration.",
+    "loading": "Chargement",
     "saveError": "Impossible d'enregistrer le brouillon.",
     "count": "{count} fichiers",
     "draftCount": "{count} brouillons",

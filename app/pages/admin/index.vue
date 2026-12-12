@@ -6,12 +6,33 @@
           {{ $t('admin.intro') }}
         </p>
         <UAlert
-          v-if="error"
+          v-if="error && !data"
           color="error"
           variant="subtle"
           :title="$t('admin.loadError')"
         />
-        <nav class="admin-index">
+        <div
+          v-else-if="!data"
+          class="admin-index"
+          aria-busy="true"
+          :aria-label="$t('admin.loading')"
+        >
+          <div
+            v-for="index in 3"
+            :key="index"
+            class="admin-index-row is-placeholder"
+          >
+            <USkeleton class="size-4 shrink-0 rounded" />
+            <span class="min-w-0 flex-1">
+              <USkeleton class="mb-1 h-4 w-32" />
+              <USkeleton class="h-3 w-48" />
+            </span>
+          </div>
+        </div>
+        <nav
+          v-else
+          class="admin-index"
+        >
           <NuxtLink
             v-for="collection in data?.collections ?? []"
             :key="collection.id"
@@ -49,7 +70,11 @@ definePageMeta({
 defineI18nRoute(false)
 
 const { t } = useI18n()
-const { data, error } = await useFetch('/api/admin/collections')
+const { data, error, status } = await useFetch('/api/admin/collections', {
+  lazy: true,
+  server: false,
+})
+trackAdminLoading(status)
 
 const icons = {
   pages: 'i-lucide-file',

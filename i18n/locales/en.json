@@ -149,6 +149,7 @@
     "empty": "Nothing in this collection.",
     "notFound": "Content not found.",
     "loadError": "The admin could not be loaded.",
+    "loading": "Loading",
     "saveError": "The draft could not be saved.",
     "count": "{count} files",
     "draftCount": "{count} drafts",

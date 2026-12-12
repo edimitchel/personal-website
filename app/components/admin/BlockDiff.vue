@@ -125,10 +125,14 @@ function gapKey(gap: Gap, index: number) {
   return `${gap.type}-${left}-${right}-${index}`
 }
 
+function isHtmlElement(node: Element): node is HTMLElement {
+  return typeof HTMLElement !== 'undefined' && node instanceof HTMLElement
+}
+
 function contentTop(root: HTMLElement, element: HTMLElement) {
   const rootRect = root.getBoundingClientRect()
   const rect = element.getBoundingClientRect()
-  return rect.top - rootRect.top
+  return rect.top - rootRect.top + root.scrollTop
 }
 
 function place() {
@@ -139,7 +143,7 @@ function place() {
   }
   const prose = root.querySelector('.ProseMirror')
   const nodes = prose
-    ? [...prose.children].filter((node): node is HTMLElement => node instanceof HTMLElement)
+    ? [...prose.children].filter(isHtmlElement)
     : []
   const title = root.querySelector<HTMLElement>('.admin-doc-title')
   let nodeIndex = 0
