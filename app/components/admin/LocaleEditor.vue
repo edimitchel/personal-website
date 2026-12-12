@@ -55,7 +55,7 @@ const { data } = await useFetch('/api/admin/document', {
 
 function composed() {
   const title = documentTitle.value.trim()
-  if (!title) {
+  if (!title || /::about\b/i.test(body.value)) {
     return body.value
   }
   if (body.value.trimStart().startsWith('# ')) {

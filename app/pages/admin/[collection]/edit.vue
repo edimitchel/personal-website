@@ -70,29 +70,30 @@
             </UTooltip>
           </div>
           <UTooltip
-            v-if="dirty"
             :text="$t('admin.unsavedHint')"
+            :disabled="!dirty"
           >
-            <UBadge
-              class="hidden md:inline-flex"
-              color="warning"
-              variant="subtle"
-              size="sm"
-              :label="$t('admin.unsaved')"
+            <span
+              class="admin-dirty"
+              :class="{ 'is-on': dirty }"
+              role="status"
+              :aria-label="dirty ? $t('admin.unsaved') : undefined"
             />
           </UTooltip>
           <UDropdownMenu
-            v-if="historyItems.length"
             :items="historyItems"
+            :disabled="!historyItems.length"
           >
-            <UButton
-              color="neutral"
-              variant="ghost"
-              size="sm"
-              icon="i-lucide-history"
-              :label="$t('admin.history')"
-              :disabled="pendingAction !== ''"
-            />
+            <UTooltip :text="$t('admin.history')">
+              <UButton
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                icon="i-lucide-history"
+                :aria-label="$t('admin.history')"
+                :disabled="pendingAction !== '' || !historyItems.length"
+              />
+            </UTooltip>
           </UDropdownMenu>
           <UTooltip
             v-if="data?.draft"
@@ -184,7 +185,7 @@
       <div
         v-else
         class="admin-stage"
-        :class="{ 'has-preview': viewMode !== 'edit', 'has-editor': viewMode !== 'preview', 'is-both': languageMode === 'both', 'is-wide': wide && (viewMode === 'both' || languageMode === 'both') }"
+        :class="{ 'has-preview': viewMode !== 'edit', 'has-editor': viewMode !== 'preview', 'is-both': languageMode === 'both', 'is-split': viewMode === 'both' || languageMode === 'both' }"
         :style="paneStyle"
       >
         <section
@@ -259,12 +260,12 @@
           :doc="previewDoc"
         />
         <div
-          v-if="wide && (languageMode === 'both' || viewMode === 'both')"
+          v-if="languageMode === 'both' || viewMode === 'both'"
           class="admin-panes-v"
           @pointerdown="dragPane($event, 'col')"
         />
         <div
-          v-if="wide && languageMode === 'both' && viewMode === 'both'"
+          v-if="languageMode === 'both' && viewMode === 'both'"
           class="admin-panes-h"
           @pointerdown="dragPane($event, 'row')"
         />
@@ -319,7 +320,6 @@
 </template>
 
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
 import { collectionDefinitions, isContentCollection } from '~~/shared/admin/collections'
 import { mergeFrontmatter, splitFrontmatter } from '~~/shared/admin/document'
 import { ensureHeading, inspectHeading } from '~~/shared/admin/heading'
@@ -366,11 +366,10 @@ const otherBaseline = ref('')
 const otherDocBaseline = ref('{}')
 const otherExtrasBaseline = ref('{}')
 const otherCaptured = ref(false)
-const wide = useMediaQuery('(min-width: 64rem)')
 const colSize = ref(50)
 const rowSize = ref(62)
 const paneStyle = computed(() => {
-  if (!wide.value || (languageMode.value !== 'both' && viewMode.value !== 'both')) {
+  if (languageMode.value !== 'both' && viewMode.value !== 'both') {
     return undefined
   }
   return languageMode.value === 'both' && viewMode.value === 'both'
@@ -798,21 +797,36 @@ function restoreVersion(serialized: string, kind: 'saved' | 'public') {
   })
 }
 
+watch(path, (next, previous) => {
+  if (!previous || next === previous) {
+    return
+  }
+  savedState.value = ''
+  publicState.value = ''
+  draftDiffersFromPublic.value = false
+  otherCaptured.value = false
+})
+
 watch(data, async (document) => {
   if (!document || !isContentCollection(document.collection)) {
     return
   }
-  loadedPath.value = path.value
+  const openedPath = path.value
+  savedState.value = ''
+  publicState.value = ''
+  loadedPath.value = openedPath
   const source = document.draft ?? document.published
   const sourceBody = source?.body ?? ''
   const loaded = await snapshotFromContent(source?.frontmatter ?? {}, sourceBody)
   const published = document.published
     ? await snapshotFromContent(document.published.frontmatter ?? {}, document.published.body ?? '')
     : null
+  if (path.value !== openedPath) {
+    return
+  }
   const publishedSerialized = published ? JSON.stringify(published) : ''
   draftDiffersFromPublic.value = Boolean(document.draft && publishedSerialized && publishedSerialized !== JSON.stringify(loaded))
   applySnapshot(loaded)
-  const openedPath = path.value
   setTimeout(() => {
     if (path.value !== openedPath) {
       return
@@ -1068,49 +1082,59 @@ useHead({
   overflow: hidden;
 }
 
-.admin-stage.has-preview:not(.is-wide):not(.is-both) {
-  grid-template-rows: minmax(0, 1.4fr) minmax(10rem, 0.7fr);
+@media (max-width: 63.99rem) {
+  .admin-stage.has-preview.has-editor:not(.is-both) {
+    grid-template-rows: minmax(0, 1.4fr) minmax(10rem, 0.7fr);
+  }
+
+  .admin-stage.is-split > .admin-col + .admin-col {
+    border-top: 1px solid var(--admin-line);
+  }
+
+  .admin-stage.is-split > .admin-col.is-preview-fr,
+  .admin-stage.is-split > .admin-col.is-preview-en {
+    border-top: 0.75rem solid var(--ui-bg-accented);
+  }
 }
 
-.admin-stage:not(.is-wide) > .admin-col + .admin-col {
-  border-top: 1px solid var(--admin-line);
-}
+@media (min-width: 64rem) {
+  .admin-stage.is-split {
+    grid-template-columns: var(--admin-col, 50%) minmax(0, 1fr);
+  }
 
-.admin-stage:not(.is-wide) > .admin-col.is-preview-fr,
-.admin-stage:not(.is-wide) > .admin-col.is-preview-en {
-  border-top: 0.75rem solid var(--ui-bg-accented);
-}
+  .admin-stage.is-both.has-preview.has-editor {
+    grid-template-rows: minmax(0, var(--admin-row, 62%)) minmax(0, 1fr);
+  }
 
-.admin-stage.is-wide {
-  grid-template-columns: var(--admin-col, 50%) minmax(0, 1fr);
-}
+  .admin-stage.is-both .is-fr,
+  .admin-stage.is-both .is-preview-fr {
+    grid-column: 1;
+  }
 
-.admin-stage.is-wide.is-both.has-preview.has-editor {
-  grid-template-rows: var(--admin-row, 62%) minmax(0, 1fr);
-}
+  .admin-stage.is-both .is-en,
+  .admin-stage.is-both .is-preview-en {
+    grid-column: 2;
+  }
 
-.admin-stage.is-wide.is-both .is-fr,
-.admin-stage.is-wide.is-both .is-preview-fr {
-  grid-column: 1;
-}
+  .admin-stage.is-both .is-fr,
+  .admin-stage.is-both .is-en {
+    grid-row: 1;
+  }
 
-.admin-stage.is-wide.is-both .is-en,
-.admin-stage.is-wide.is-both .is-preview-en {
-  grid-column: 2;
-}
+  .admin-stage.is-both.has-preview.has-editor .is-preview-fr,
+  .admin-stage.is-both.has-preview.has-editor .is-preview-en {
+    grid-row: 2;
+  }
 
-.admin-stage.is-wide.is-both .is-fr,
-.admin-stage.is-wide.is-both .is-en {
-  grid-row: 1;
-}
-
-.admin-stage.is-wide.is-both.has-preview.has-editor .is-preview-fr,
-.admin-stage.is-wide.is-both.has-preview.has-editor .is-preview-en {
-  grid-row: 2;
+  .admin-stage.is-split .admin-panes-v,
+  .admin-stage.is-both.has-preview.has-editor .admin-panes-h {
+    display: block;
+  }
 }
 
 .admin-panes-v,
 .admin-panes-h {
+  display: none;
   position: absolute;
   z-index: 8;
   grid-column: 1 / -1;
@@ -1160,6 +1184,18 @@ useHead({
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1;
+}
+
+.admin-dirty {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.admin-dirty.is-on {
+  background: var(--ui-warning);
 }
 
 .admin-offer {
