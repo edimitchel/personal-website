@@ -7,7 +7,7 @@
       v-model="model"
       :field="field"
       :locale="locale"
-      :class="field.kind === 'text' || field.kind === 'article' ? 'is-wide' : undefined"
+      :class="isWide(field) ? 'is-wide' : undefined"
     />
     </div>
   </div>
@@ -25,7 +25,13 @@ const props = defineProps<{
 const model = defineModel<Record<string, unknown>>({ required: true })
 defineModel<string>('extras', { required: true })
 
+const wideKinds = new Set(['text', 'article', 'list'])
+const wideKeys = new Set(['url', 'image', 'thumbnail'])
 const hiddenKeys = new Set(['title', 'lang', 'draft'])
+
+function isWide(field: ContentField) {
+  return wideKinds.has(field.kind) || wideKeys.has(field.key)
+}
 const ordered = computed(() => {
   const visible = props.fields.filter(field => !hiddenKeys.has(field.key))
   const text = visible.filter(field => field.kind === 'text')

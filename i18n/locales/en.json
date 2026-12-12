@@ -241,6 +241,42 @@
     "translateAllHint": "No text here yet.",
     "translateAll": "Translate all",
     "translateAllDone": "The translation is in the editor. It is not saved yet.",
+    "manual": {
+      "open": "Translate by hand",
+      "openTo": "Translate to {locale} by hand",
+      "offer": "There is no document in {locale} yet. No translation key is configured: the form follows {source}, passage by passage.",
+      "title": "Translate into {locale}",
+      "description": "Each passage from {source} sits above its field. An empty field keeps the original. The title has to be filled in. Nothing is saved until you ask.",
+      "progress": "{done} of {total} filled in",
+      "copy": "Copy the originals",
+      "apply": "Place in the editor",
+      "placeholder": "Translation",
+      "useSource": "Use the original",
+      "keptCode": "Kept as is",
+      "keptTitle": "Kept as is",
+      "keptHint": "Code, links, and these fields are copied without translation.",
+      "empty": "This document has no text to translate.",
+      "listsHint": "Copied from the source. Change an entry when the language needs it.",
+      "segmentHint": "Write the translation. The automatic key is not configured.",
+      "kinds": {
+        "title": "Title",
+        "text": "Text",
+        "item": "Item",
+        "attribute": "Property",
+        "code": "Code"
+      },
+      "blocks": {
+        "heading": "Heading",
+        "paragraph": "Paragraph",
+        "quote": "Quote",
+        "list": "List",
+        "table": "Table",
+        "code": "Code",
+        "html": "HTML",
+        "component": "Component",
+        "rule": "Divider"
+      }
+    },
     "viewSplit": "Side by side",
     "locales": {
       "fr": "Français",
@@ -298,6 +334,9 @@
     "uploading": "Uploading…",
     "uploadError": "The image could not be uploaded.",
     "clearFile": "Remove the file",
+    "clearDate": "Clear the date",
+    "pickDate": "Choose a date",
+    "openLink": "Open the link",
     "unsaved": "Unsaved changes",
     "unsavedHint": "These changes are not in the last save.",
     "history": "History",
@@ -371,6 +410,23 @@
       "relatedArticle": "Related article",
       "technologies": "Technologies",
       "authors": "Authors"
+    },
+    "options": {
+      "type": {
+        "application": "Application",
+        "website": "Website",
+        "consulting": "Consulting",
+        "experience": "Experience",
+        "static": "Static"
+      },
+      "status": {
+        "published": "Published",
+        "draft": "Draft",
+        "stand by": "On hold",
+        "completed": "Completed",
+        "closed": "Closed",
+        "private": "Private"
+      }
     }
   }
 }

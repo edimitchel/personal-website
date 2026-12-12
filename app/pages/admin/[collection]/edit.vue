@@ -143,7 +143,7 @@
               size="sm"
               icon="i-lucide-languages"
               :aria-label="translateHint"
-              :disabled="!editorLive || pendingAction !== ''"
+              :disabled="!editorLive || pendingAction !== '' || localePending"
               :loading="translating"
               @click="translateOther"
             />
@@ -255,6 +255,7 @@
               v-model:markdown="otherMarkdown"
               v-model:doc="otherDoc"
               v-model:extras="otherExtras"
+              v-model:proposal="otherProposal"
               :collection="collection"
               :path="pathFor(locale)"
               :fields="editorFields"
@@ -266,6 +267,7 @@
               :french="sourceFor('fr')"
               :english="sourceFor('en')"
               :anchor="frenchEditor"
+              :assisted="localeInfo?.translationReady === true"
               @update:english="applyEnglish"
             />
           </div>
@@ -319,7 +321,9 @@
       <UModal
         v-model:open="translateOpen"
         :title="$t('admin.translateOfferTitle', { locale: offerLabel })"
-        :description="$t('admin.translateOfferDescription', { locale: offerLabel, source: sourceLabel })"
+        :description="localeInfo?.translationReady
+          ? $t('admin.translateOfferDescription', { locale: offerLabel, source: sourceLabel })
+          : $t('admin.manual.offer', { locale: offerLabel, source: sourceLabel })"
       >
         <template #footer>
           <UButton
@@ -330,14 +334,34 @@
             @click="translateOpen = false"
           />
           <UButton
+            v-if="localeInfo?.translationReady"
             icon="i-lucide-languages"
             :label="$t('admin.translateOfferRun')"
             :loading="translating"
             :disabled="!sourceLocale"
             @click="proposeTranslation"
           />
+          <UButton
+            v-else
+            icon="i-lucide-pen-line"
+            :label="$t('admin.manual.open')"
+            :loading="translating"
+            :disabled="!sourceLocale"
+            @click="openManual(offerTarget)"
+          />
         </template>
       </UModal>
+
+      <AdminManualTranslation
+        v-if="manualSource && manualTarget"
+        v-model:open="manualOpen"
+        :source="manualSource"
+        :target="manualTarget"
+        :source-locale="manualSourceLocale"
+        :target-locale="manualTargetLocale"
+        :fields="editorFields ?? []"
+        @apply="applyManual"
+      />
 
       <UModal
         v-model:open="discardOpen"
@@ -367,6 +391,7 @@
 <script setup lang="ts">
 import { collectionDefinitions, isContentCollection } from '~~/shared/admin/collections'
 import { mergeFrontmatter, splitFrontmatter } from '~~/shared/admin/document'
+import type { TranslationDocument } from '~~/shared/admin/manual-translation'
 import { ensureHeading, inspectHeading } from '~~/shared/admin/heading'
 import { contentLocales, fileStemFromPath, isFileStem, pathForLocale, type ContentLocale, type LocaleEntry } from '~~/shared/admin/locales'
 import { publicContentPath } from '~~/shared/site/route-content'
@@ -404,6 +429,12 @@ const previewSize = ref<'wide' | 'tablet' | 'phone'>('wide')
 const languageMode = ref<'fr' | 'en' | 'both'>('both')
 const translateOpen = ref(false)
 const translating = ref(false)
+const manualOpen = ref(false)
+const manualSource = ref<TranslationDocument | null>(null)
+const manualTarget = ref<TranslationDocument | null>(null)
+const manualSourceLocale = ref<ContentLocale>('fr')
+const manualTargetLocale = ref<ContentLocale>('en')
+const otherProposal = ref<TranslationDocument | null>(null)
 const offerLocale = ref<ContentLocale | null>(null)
 const offered = ref<ContentLocale[]>([])
 const otherMarkdown = ref('')
@@ -590,7 +621,7 @@ function docFor(locale: ContentLocale) {
 }
 
 function maybeOffer(locale: ContentLocale) {
-  if (localeAvailable(locale) || offered.value.includes(locale) || !localeInfo.value) {
+  if (manualOpen.value || localeAvailable(locale) || offered.value.includes(locale) || !localeInfo.value) {
     return
   }
   offered.value = [...offered.value, locale]
@@ -650,11 +681,21 @@ function prepareBlank() {
 }
 
 const translateTarget = computed<ContentLocale>(() => currentLocale.value === 'fr' ? 'en' : 'fr')
-const translateHint = computed(() => t('admin.translateTo', { locale: t(`admin.locales.${translateTarget.value}`) }))
+const translateHint = computed(() => {
+  const locale = t(`admin.locales.${translateTarget.value}`)
+  if (localeInfo.value?.translationReady === false) {
+    return t('admin.manual.openTo', { locale })
+  }
+  return t('admin.translateTo', { locale })
+})
 
 async function translateOther() {
+  if (!documentTitle.value.trim() && !body.value.trim()) {
+    toast.add({ title: t('admin.manual.empty'), color: 'warning' })
+    return
+  }
   if (!localeInfo.value?.translationReady) {
-    toast.add({ title: t('admin.translateUnavailable'), color: 'warning' })
+    await openManual(translateTarget.value)
     return
   }
   offerLocale.value = translateTarget.value
@@ -662,6 +703,135 @@ async function translateOther() {
     languageMode.value = 'both'
   }
   await proposeTranslation()
+}
+
+function blankDocument(locale: ContentLocale): TranslationDocument {
+  if (!isContentCollection(collection.value)) {
+    return { title: '', body: '', form: { lang: locale }, extras: '{}' }
+  }
+  const split = splitFrontmatter(collection.value, { lang: locale })
+  return {
+    title: '',
+    body: '',
+    form: split.fields,
+    extras: JSON.stringify(split.extras, null, 2),
+  }
+}
+
+async function readLocale(locale: ContentLocale): Promise<TranslationDocument> {
+  if (locale === currentLocale.value) {
+    return {
+      title: documentTitle.value.trim(),
+      body: body.value,
+      form: { ...form.value, title: documentTitle.value.trim() },
+      extras: extrasText.value || '{}',
+    }
+  }
+  if (otherCaptured.value) {
+    const heading = await inspectHeading(otherMarkdown.value)
+    const title = heading.title || String(otherDoc.value.title ?? '').trim()
+    return {
+      title,
+      body: heading.title ? heading.rest : otherMarkdown.value,
+      form: { ...otherDoc.value, title },
+      extras: otherExtras.value || '{}',
+    }
+  }
+  const localePath = pathFor(locale)
+  if (!localePath || !isContentCollection(collection.value)) {
+    return blankDocument(locale)
+  }
+  try {
+    const document = await $fetch<{
+      draft: { frontmatter: Record<string, unknown>, body: string } | null
+      published: { frontmatter: Record<string, unknown>, body: string } | null
+    }>('/api/admin/document', {
+      query: { collection: collection.value, path: localePath },
+    })
+    const content = document.draft ?? document.published
+    const sourceBody = content?.body ?? ''
+    const split = splitFrontmatter(collection.value, content?.frontmatter ?? { lang: locale })
+    const heading = await inspectHeading(sourceBody)
+    const title = heading.title || String(split.fields.title ?? '').trim()
+    return {
+      title,
+      body: heading.title ? heading.rest : sourceBody,
+      form: { ...split.fields, title },
+      extras: JSON.stringify(split.extras, null, 2),
+    }
+  }
+  catch (error: unknown) {
+    const status = typeof error === 'object' && error
+      ? Number(('statusCode' in error && error.statusCode) || ('status' in error && error.status) || 0)
+      : 0
+    if (status === 404) {
+      return blankDocument(locale)
+    }
+    throw error
+  }
+}
+
+async function openManual(target: ContentLocale) {
+  if (translating.value || !isContentCollection(collection.value)) {
+    return
+  }
+  const source: ContentLocale = target === currentLocale.value
+    ? (target === 'fr' ? 'en' : 'fr')
+    : currentLocale.value
+  translating.value = true
+  try {
+    const [sourceDocument, targetDocument] = await Promise.all([
+      readLocale(source),
+      readLocale(target),
+    ])
+    manualSourceLocale.value = source
+    manualTargetLocale.value = target
+    manualSource.value = sourceDocument
+    manualTarget.value = targetDocument
+    manualOpen.value = true
+    translateOpen.value = false
+    if (languageMode.value !== 'both') {
+      languageMode.value = 'both'
+    }
+  }
+  catch {
+    toast.add({ title: t('admin.loadError'), color: 'error' })
+  }
+  finally {
+    translating.value = false
+  }
+}
+
+async function applyManual(draft: TranslationDocument) {
+  manualOpen.value = false
+  if (manualTargetLocale.value === currentLocale.value) {
+    form.value = { ...draft.form }
+    extrasText.value = draft.extras
+    documentTitle.value = draft.title
+    body.value = draft.body
+    editorReset.value += 1
+    toast.add({ title: t('admin.translateAllDone'), color: 'neutral' })
+    return
+  }
+  if (languageMode.value !== 'both') {
+    languageMode.value = 'both'
+  }
+  if (!otherCaptured.value) {
+    otherBaseline.value = ''
+    otherDocBaseline.value = '{}'
+    otherExtrasBaseline.value = '{}'
+    otherCaptured.value = true
+  }
+  await nextTick()
+  otherProposal.value = {
+    title: draft.title,
+    body: draft.body,
+    form: { ...draft.form },
+    extras: draft.extras,
+  }
+  await nextTick()
+  otherReset.value += 1
+  toast.add({ title: t('admin.translateAllDone'), color: 'neutral' })
 }
 
 async function proposeTranslation() {
@@ -906,6 +1076,8 @@ watch(path, (next, previous) => {
   otherExtrasBaseline.value = '{}'
   offerLocale.value = null
   offered.value = []
+  manualOpen.value = false
+  otherProposal.value = null
   if (data.value?.path === next && data.value.collection === collection.value) {
     return
   }

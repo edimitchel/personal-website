@@ -200,6 +200,27 @@ export function applyFragments(raw: string, edits: { start: number; end: number;
   return next
 }
 
+export function rewriteBlocks(
+  markdown: string,
+  edits: ReadonlyMap<string, { start: number, end: number, text: string }[]>,
+) {
+  const pieces = parsePieces(markdown, { n: 0 }, '')
+  const next = pieces.map((piece) => {
+    if (piece.type !== 'block') {
+      return piece
+    }
+    const blockEdits = edits.get(piece.block.id)
+    if (!blockEdits?.length) {
+      return piece
+    }
+    return {
+      type: 'block' as const,
+      block: { ...piece.block, raw: applyFragments(piece.block.raw, blockEdits) },
+    }
+  })
+  return joinPieces(next)
+}
+
 function parsePieces(markdown: string, ids: { n: number }, inherited: string): Piece[] {
   const lines = lineSpans(markdown)
   const pieces: Piece[] = []

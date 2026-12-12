@@ -32,6 +32,13 @@ const props = defineProps<{
 const markdown = defineModel<string>('markdown', { default: '' })
 const doc = defineModel<Record<string, unknown>>('doc', { default: () => ({}) })
 const extrasText = defineModel<string>('extras', { default: '{}' })
+const proposal = defineModel<{
+  title: string
+  body: string
+  form: Record<string, unknown>
+  extras: string
+} | null>('proposal', { default: null })
+const ignoreRemote = ref(false)
 const emit = defineEmits<{
   loaded: [markdown: string]
 }>()
@@ -64,14 +71,39 @@ function composed() {
   return `# ${title}\n\n${body.value}`
 }
 
+watch(() => props.path, () => {
+  ignoreRemote.value = false
+})
+
+watch(proposal, (value) => {
+  if (!value) {
+    return
+  }
+  ignoreRemote.value = true
+  applying.value = true
+  form.value = { ...value.form }
+  extrasText.value = value.extras
+  recordedTitle.value = value.title
+  documentTitle.value = value.title
+  laterHeading.value = ''
+  body.value = value.body
+  markdown.value = composed()
+  doc.value = { ...form.value, title: value.title }
+  applying.value = false
+  proposal.value = null
+})
+
 watch(data, async (document) => {
-  if (!document || !isContentCollection(document.collection)) {
+  if (ignoreRemote.value || !document || !isContentCollection(document.collection)) {
     return
   }
   const source = document.draft ?? document.published
   const sourceBody = source?.body ?? ''
   const split = splitFrontmatter(document.collection, source?.frontmatter ?? {})
   const heading = await inspectHeading(sourceBody)
+  if (ignoreRemote.value) {
+    return
+  }
   const aboutDocument = /::about\b/i.test(sourceBody)
   applying.value = true
   form.value = split.fields

@@ -241,6 +241,42 @@
     "translateAllHint": "Pas encore de texte ici.",
     "translateAll": "Tout traduire",
     "translateAllDone": "La traduction est dans l'éditeur. Elle n'est pas encore enregistrée.",
+    "manual": {
+      "open": "Traduire à la main",
+      "openTo": "Traduire vers {locale}, à la main",
+      "offer": "Il n'y a pas encore de document en {locale}. Aucune clé de traduction n'est configurée : le formulaire reprend {source}, passage par passage.",
+      "title": "Traduire en {locale}",
+      "description": "Chaque passage de {source} est repris au-dessus du champ. Un champ laissé vide conserve l'original. Le titre doit être renseigné. Rien n'est enregistré tant que vous ne le demandez pas.",
+      "progress": "{done} sur {total} renseignés",
+      "copy": "Recopier les originaux",
+      "apply": "Placer dans l'éditeur",
+      "placeholder": "Traduction",
+      "useSource": "Reprendre l'original",
+      "keptCode": "Conservé tel quel",
+      "keptTitle": "Conservé tel quel",
+      "keptHint": "Le code, les liens et ces champs sont recopiés sans traduction.",
+      "empty": "Ce document n'a pas de texte à traduire.",
+      "listsHint": "Repris depuis la source. Ajustez une entrée si la langue l'exige.",
+      "segmentHint": "Écrivez la traduction. La clé automatique n'est pas configurée.",
+      "kinds": {
+        "title": "Titre",
+        "text": "Texte",
+        "item": "Élément",
+        "attribute": "Propriété",
+        "code": "Code"
+      },
+      "blocks": {
+        "heading": "Titre",
+        "paragraph": "Paragraphe",
+        "quote": "Citation",
+        "list": "Liste",
+        "table": "Tableau",
+        "code": "Code",
+        "html": "HTML",
+        "component": "Composant",
+        "rule": "Séparateur"
+      }
+    },
     "viewSplit": "Côte à côte",
     "locales": {
       "fr": "Français",
@@ -298,6 +334,9 @@
     "uploading": "Envoi…",
     "uploadError": "L'image n'a pas pu être envoyée.",
     "clearFile": "Retirer le fichier",
+    "clearDate": "Effacer la date",
+    "pickDate": "Choisir une date",
+    "openLink": "Ouvrir le lien",
     "unsaved": "Modifications non enregistrées",
     "unsavedHint": "Ces changements ne sont pas dans le dernier enregistrement.",
     "history": "Historique",
@@ -371,6 +410,23 @@
       "relatedArticle": "Article lié",
       "technologies": "Technologies",
       "authors": "Auteurs"
+    },
+    "options": {
+      "type": {
+        "application": "Application",
+        "website": "Site",
+        "consulting": "Conseil",
+        "experience": "Expérience",
+        "static": "Statique"
+      },
+      "status": {
+        "published": "Publié",
+        "draft": "Brouillon",
+        "stand by": "En pause",
+        "completed": "Terminé",
+        "closed": "Fermé",
+        "private": "Privé"
+      }
     }
   }
 }

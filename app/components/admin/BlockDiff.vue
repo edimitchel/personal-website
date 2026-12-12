@@ -20,7 +20,7 @@
     <UModal
       v-model:open="modalOpen"
       :title="$t('admin.diff.suggest')"
-      :description="modalGap?.type === 'conflict' ? $t('admin.diff.conflict') : undefined"
+      :description="assisted ? (modalGap?.type === 'conflict' ? $t('admin.diff.conflict') : undefined) : $t('admin.manual.segmentHint')"
     >
       <template #body>
         <UCheckbox
@@ -52,6 +52,14 @@
               class="mt-2 w-full"
               :placeholder="$t('admin.diff.suggestion')"
             />
+            <UButton
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              class="mt-2"
+              :label="$t('admin.manual.useSource')"
+              @click="piece.suggestion = piece.source"
+            />
             <USelect
               v-model="piece.choice"
               :items="choiceItems"
@@ -63,6 +71,7 @@
       </template>
       <template #footer>
         <UButton
+          v-if="assisted"
           color="neutral"
           variant="outline"
           :label="$t('admin.diff.suggest')"
@@ -95,6 +104,7 @@ const props = defineProps<{
   french: string
   english: string
   anchor: HTMLElement | null
+  assisted?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -111,7 +121,7 @@ const modalOpen = ref(false)
 const modalGap = ref<Gap | null>(null)
 const modalIndex = ref(-1)
 const replaceTarget = ref(false)
-const pieces = ref<Array<Fragment & { current: string; suggestion: string; choice: 'suggest' | 'keep' | 'skip' }>>([])
+const pieces = ref<Array<Fragment & { current: string, suggestion: string, choice: 'suggest' | 'keep' | 'skip' }>>([])
 
 const choiceItems = computed(() => [
   { label: t('admin.diff.use'), value: 'suggest' },
@@ -246,25 +256,8 @@ function commit(next: string) {
   emit('update:english', next)
 }
 
-async function open(gap: Gap, index: number) {
+function openForm(gap: Gap, index: number) {
   if (gap.type === 'extra') {
-    return
-  }
-  if (!complex(gap)) {
-    pending.value = index
-    try {
-      const suggestion = await translate(humanText(gap.left.raw))
-      const raw = withSuggestion(gap.left.raw, suggestion)
-      commit(gap.type === 'insert'
-        ? insertTranslated(props.english, previousRight(index), raw, gap.left.slot)
-        : replaceBlock(props.english, gap.right.id, raw))
-    }
-    catch {
-      toast.add({ title: t('admin.translateUnavailable'), color: 'error' })
-    }
-    finally {
-      pending.value = -1
-    }
     return
   }
   const current = gap.type === 'insert' ? [] : fragmentsOf(gap.right.raw)
@@ -278,6 +271,31 @@ async function open(gap: Gap, index: number) {
   modalIndex.value = index
   replaceTarget.value = false
   modalOpen.value = true
+}
+
+async function open(gap: Gap, index: number) {
+  if (gap.type === 'extra') {
+    return
+  }
+  if (!complex(gap) && props.assisted) {
+    pending.value = index
+    try {
+      const suggestion = await translate(humanText(gap.left.raw))
+      const raw = withSuggestion(gap.left.raw, suggestion)
+      commit(gap.type === 'insert'
+        ? insertTranslated(props.english, previousRight(index), raw, gap.left.slot)
+        : replaceBlock(props.english, gap.right.id, raw))
+    }
+    catch {
+      toast.add({ title: t('admin.translateUnavailable'), color: 'error' })
+      openForm(gap, index)
+    }
+    finally {
+      pending.value = -1
+    }
+    return
+  }
+  openForm(gap, index)
 }
 
 async function suggestPieces() {
