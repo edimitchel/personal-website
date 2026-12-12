@@ -15,20 +15,38 @@ function absoluteContentFile(relativePath: string) {
   return full
 }
 
-async function listPublishedPathsFromGithub(collection: ContentCollection) {
+function githubHeaders() {
   const config = useRuntimeConfig()
-  const token = String(config.githubToken ?? '')
-  if (!token) {
-    return []
+  const token = String(config.githubToken || process.env.NUXT_GITHUB_TOKEN || '')
+  return {
+    'Accept': 'application/vnd.github+json',
+    'User-Agent': 'personal-website-admin',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   }
-  const owner = String(config.github.owner ?? '')
-  const repo = String(config.github.repo ?? '')
+}
+
+function githubRepo() {
+  const config = useRuntimeConfig()
+  return {
+    owner: String(config.github.owner ?? ''),
+    repo: String(config.github.repo ?? ''),
+  }
+}
+
+let githubTree: Promise<{ path?: string, type?: string }[]> | undefined
+
+function loadGithubTree() {
+  githubTree ??= fetchGithubTree().catch((error) => {
+    githubTree = undefined
+    throw error
+  })
+  return githubTree
+}
+
+async function fetchGithubTree() {
+  const { owner, repo } = githubRepo()
   const result = await $fetch.raw(`https://api.github.com/repos/${owner}/${repo}/git/trees/main`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'User-Agent': 'personal-website-admin',
-    },
+    headers: githubHeaders(),
     query: { recursive: '1' },
     timeout: 15_000,
     ignoreResponseError: true,
@@ -37,7 +55,32 @@ async function listPublishedPathsFromGithub(collection: ContentCollection) {
     throw createError({ statusCode: 502, statusMessage: 'github-read-failed' })
   }
   const data = result._data as { tree?: { path?: string, type?: string }[] }
-  return pathsFromGithubTree(collection, data.tree ?? [])
+  return data.tree ?? []
+}
+
+async function listPublishedPathsFromGithub(collection: ContentCollection) {
+  return pathsFromGithubTree(collection, await loadGithubTree())
+}
+
+async function readRawContentFromGithub(relativePath: string) {
+  const { owner, repo } = githubRepo()
+  const result = await $fetch.raw(`https://api.github.com/repos/${owner}/${repo}/contents/content/${relativePath}`, {
+    headers: githubHeaders(),
+    query: { ref: 'main' },
+    timeout: 15_000,
+    ignoreResponseError: true,
+  })
+  if (result.status === 404) {
+    return null
+  }
+  if (result.status !== 200) {
+    throw createError({ statusCode: 502, statusMessage: 'github-read-failed' })
+  }
+  const data = result._data as { content?: string, encoding?: string }
+  if (data.encoding !== 'base64' || typeof data.content !== 'string') {
+    return null
+  }
+  return Buffer.from(data.content, 'base64').toString('utf8')
 }
 
 export async function listPublishedPaths(collection: ContentCollection) {
@@ -127,10 +170,19 @@ export async function readRawContent(relativePath: string) {
     return await readFile(absoluteContentFile(relativePath), 'utf8')
   }
   catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error
+    }
+    try {
+      await readdir(contentRoot)
       return null
     }
-    throw error
+    catch (rootError) {
+      if ((rootError as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw rootError
+      }
+    }
+    return readRawContentFromGithub(relativePath)
   }
 }
 
