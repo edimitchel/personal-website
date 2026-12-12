@@ -298,7 +298,8 @@
       "bold": "Gras",
       "italic": "Italique",
       "strike": "Barré",
-      "code": "Code en ligne"
+      "code": "Code en ligne",
+      "image": "Image"
     },
     "documentTitle": "Titre du document",
     "storedTitle": "Sera enregistré comme titre : {title}",
@@ -331,6 +332,21 @@
     "detailsCount": "Détails ({count})",
     "addItem": "Ajouter",
     "chooseFile": "Choisir un fichier",
+    "media": {
+      "choose": "Choisir une image",
+      "replace": "Changer l'image",
+      "title": "Images",
+      "description": "Celles déjà sur le site, et celles envoyées sur Cloudflare.",
+      "all": "Toutes",
+      "local": "Sur le site",
+      "uploaded": "Envoyées",
+      "upload": "Envoyer sur Cloudflare",
+      "search": "Rechercher une image",
+      "empty": "Aucune image",
+      "emptyUploaded": "Aucune image envoyée pour l'instant.",
+      "loadError": "Les images n'ont pas pu être chargées.",
+      "current": "Image actuelle, hors du catalogue"
+    },
     "uploading": "Envoi…",
     "uploadError": "L'image n'a pas pu être envoyée.",
     "clearFile": "Retirer le fichier",

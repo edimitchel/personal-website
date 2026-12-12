@@ -1,4 +1,5 @@
 import { blob, ensureBlob } from '@nuxthub/blob'
+import { imageObjectName, uploadedImageSrc } from '~~/shared/admin/media'
 
 export default defineEventHandler(async (event) => {
   const parts = await readMultipartFormData(event)
@@ -7,13 +8,18 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'file' })
   }
 
+  const type = file.type || 'application/octet-stream'
   const bytes = Uint8Array.from(file.data)
-  const body = new Blob([bytes], { type: file.type || 'application/octet-stream' })
+  const body = new Blob([bytes], { type })
   ensureBlob(body, { maxSize: '8MB', types: ['image'] })
 
-  const name = (file.filename || 'image').replace(/[^\w.-]+/g, '-').replace(/^\.+/, '') || 'image'
+  const name = imageObjectName(file.filename || 'image', type)
   const pathname = `images/${Date.now()}-${name}`
-  await blob.put(pathname, bytes, { contentType: file.type || body.type })
+  const path = uploadedImageSrc(pathname)
+  if (!path) {
+    throw createError({ statusCode: 422, statusMessage: 'file' })
+  }
+  await blob.put(pathname, bytes, { contentType: type })
 
-  return { path: `/media/${pathname}` }
+  return { path }
 })

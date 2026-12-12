@@ -298,7 +298,8 @@
       "bold": "Bold",
       "italic": "Italic",
       "strike": "Strikethrough",
-      "code": "Inline code"
+      "code": "Inline code",
+      "image": "Image"
     },
     "documentTitle": "Document title",
     "storedTitle": "Saved as title: {title}",
@@ -331,6 +332,21 @@
     "detailsCount": "Details ({count})",
     "addItem": "Add",
     "chooseFile": "Choose a file",
+    "media": {
+      "choose": "Choose an image",
+      "replace": "Change the image",
+      "title": "Images",
+      "description": "Files already on the site, and files uploaded to Cloudflare.",
+      "all": "All",
+      "local": "On the site",
+      "uploaded": "Uploaded",
+      "upload": "Upload to Cloudflare",
+      "search": "Search images",
+      "empty": "No image",
+      "emptyUploaded": "No upload yet.",
+      "loadError": "The images could not be loaded.",
+      "current": "Current image, outside the catalog"
+    },
     "uploading": "Uploading…",
     "uploadError": "The image could not be uploaded.",
     "clearFile": "Remove the file",

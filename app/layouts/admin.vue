@@ -40,6 +40,7 @@
       </div>
     </header>
     <slot />
+    <AdminMediaLibrary />
   </UDashboardGroup>
 </template>
 

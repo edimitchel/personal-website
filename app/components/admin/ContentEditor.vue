@@ -44,6 +44,7 @@
 import type { EditorCustomHandlers, EditorSuggestionMenuItem, EditorToolbarItem } from '@nuxt/ui'
 import type { Editor } from '@tiptap/vue-3'
 import { history } from '@tiptap/pm/history'
+import { mediaAlt } from '~~/shared/admin/media'
 import { AboutBlock } from '~/editor/about-block'
 import { writeAboutBlock, type AboutContent } from '~~/shared/admin/about-document'
 
@@ -116,6 +117,7 @@ watch(() => props.resetKey, () => {
   clearHistory(editor)
 })
 const { t } = useI18n()
+const { pick } = useMediaLibrary()
 
 const emptyAbout: AboutContent = {
   name: '',
@@ -139,6 +141,19 @@ const handlers = {
     canExecute: (editor: Editor) => editor.can().redo(),
     execute: (editor: Editor) => editor.chain().focus().redo(),
     isActive: () => false,
+  },
+  image: {
+    canExecute: (editor: Editor) => editor.can().setImage({ src: '' }),
+    execute: (editor: Editor) => {
+      void pick().then((src) => {
+        if (!src || editor.isDestroyed) {
+          return
+        }
+        editor.chain().focus().setImage({ src, alt: mediaAlt(src) }).run()
+      })
+      return true
+    },
+    isActive: (editor: Editor) => editor.isActive('image'),
   },
   aboutBlock: {
     canExecute: () => true,
@@ -167,6 +182,8 @@ const toolbar = computed(() => [[
   { kind: 'mark' as const, mark: 'italic' as const, icon: 'i-lucide-italic', tooltip: { text: t('admin.toolbar.italic') } },
   { kind: 'mark' as const, mark: 'strike' as const, icon: 'i-lucide-strikethrough', tooltip: { text: t('admin.toolbar.strike') } },
   { kind: 'mark' as const, mark: 'code' as const, icon: 'i-lucide-code', tooltip: { text: t('admin.toolbar.code') } },
+], [
+  { kind: 'image' as const, icon: 'i-lucide-image', tooltip: { text: t('admin.toolbar.image') } },
 ]] satisfies EditorToolbarItem<typeof handlers>[][])
 
 const bubble = [[

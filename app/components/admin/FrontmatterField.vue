@@ -58,39 +58,11 @@
       class="w-full"
       @update:model-value="model[field.key] = String($event)"
     />
-    <div
+    <AdminMediaField
       v-else-if="isFile"
-      class="flex min-w-0 items-center gap-2"
-    >
-      <img
-        v-if="filePreview"
-        :src="filePreview"
-        alt=""
-        class="size-9 shrink-0 rounded-md bg-[var(--ui-bg-accented)] object-contain"
-      >
-      <UFileUpload
-        variant="button"
-        size="xs"
-        color="neutral"
-        accept="image/*"
-        :label="uploading ? $t('admin.uploading') : $t('admin.chooseFile')"
-        :disabled="uploading"
-        class="shrink-0"
-        @update:model-value="onFile"
-      />
-      <span class="min-w-0 flex-1 truncate text-xs text-[var(--admin-muted)]">
-        {{ text }}
-      </span>
-      <UButton
-        v-if="text"
-        icon="i-lucide-x"
-        size="xs"
-        color="neutral"
-        variant="ghost"
-        :aria-label="$t('admin.clearFile')"
-        @click="model[field.key] = ''"
-      />
-    </div>
+      :model-value="text"
+      @update:model-value="model[field.key] = $event"
+    />
     <AdminArticlePicker
       v-else-if="field.kind === 'article'"
       :model-value="text"
@@ -151,8 +123,6 @@ const props = defineProps<{
 
 const model = defineModel<Record<string, unknown>>({ required: true })
 const { t, te } = useI18n()
-const toast = useToast()
-const uploading = ref(false)
 
 const fileKeys = new Set(['image', 'thumbnail'])
 const isFile = computed(() => fileKeys.has(props.field.key))
@@ -217,14 +187,6 @@ const linkable = computed(() => {
   }
 })
 
-const filePreview = computed(() => {
-  const value = text.value.trim()
-  if (value.startsWith('/') || value.startsWith('https://') || value.startsWith('http://')) {
-    return value
-  }
-  return ''
-})
-
 const tags = computed(() => {
   const value = model.value[props.field.key]
   return Array.isArray(value) ? value.map(item => String(item)) : []
@@ -267,28 +229,5 @@ function onDuration(value: number | null | undefined) {
     return
   }
   model.value[props.field.key] = next
-}
-
-async function onFile(value: File | File[] | null | undefined) {
-  const file = Array.isArray(value) ? value[0] : value
-  if (!(file instanceof File) || uploading.value) {
-    return
-  }
-  uploading.value = true
-  try {
-    const body = new FormData()
-    body.append('file', file)
-    const result = await $fetch<{ path: string }>('/api/admin/media', {
-      method: 'POST',
-      body,
-    })
-    model.value[props.field.key] = result.path
-  }
-  catch {
-    toast.add({ title: t('admin.uploadError'), color: 'error' })
-  }
-  finally {
-    uploading.value = false
-  }
 }
 </script>
