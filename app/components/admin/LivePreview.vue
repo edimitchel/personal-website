@@ -17,6 +17,13 @@
         >
           {{ pageTitle }}
         </h1>
+        <img
+          v-if="thumbnail"
+          :src="thumbnail"
+          :alt="pageTitle || ''"
+          class="my-2 w-full max-h-40 object-cover md:max-h-50"
+          loading="lazy"
+        >
         <Suspense>
           <Markdown
             :value="rendered"
@@ -46,6 +53,7 @@ import EnterpriseVision from '~/components/content/EnterpriseVision.vue'
 import ServiceItem from '~/components/content/ServiceItem.vue'
 import ContactForm from '~/components/ContactForm.vue'
 import { transformProject } from '~/utils/transformProject'
+import { mediaPreview } from '~~/shared/admin/media'
 
 const props = defineProps<{
   source: string
@@ -53,6 +61,11 @@ const props = defineProps<{
   doc?: Record<string, unknown>
   pageTitle?: string
 }>()
+
+const thumbnail = computed(() => {
+  const value = props.doc?.thumbnail
+  return typeof value === 'string' ? mediaPreview(value) : ''
+})
 
 function withDocument(source: string) {
   const doc = props.doc
