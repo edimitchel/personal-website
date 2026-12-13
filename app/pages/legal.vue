@@ -1,19 +1,23 @@
 <template>
-    <SiteDraftBody v-if="content" :value="content" :data="{ updatedDate }" />
+  <SiteDraftBody
+    v-if="content"
+    :value="content"
+    :data="{ updatedDate }"
+  />
 </template>
 
 <script setup lang="ts">
-const {locale} = useI18n()
+const { locale } = useI18n()
 const { content, isTranslated } = await useTranslatedContent('legal', queryCollection('pages').where('stem', 'LIKE', `%legal`))
 
 useHead({
-    title: content?.title,
-    meta: [
-        {
-            name: 'description',
-            content: content?.description
-        }
-    ]
+  title: content?.title,
+  meta: [
+    {
+      name: 'description',
+      content: content?.description,
+    },
+  ],
 })
 
 const store = layoutStore()
@@ -21,14 +25,14 @@ const store = layoutStore()
 store.notTranslated = !isTranslated
 
 const updatedDate = computed(() => {
-    return new Date(content?.updated).toLocaleDateString(locale.value, {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-    })
+  return new Date(content?.updated).toLocaleDateString(locale.value, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
 })
 </script>
 

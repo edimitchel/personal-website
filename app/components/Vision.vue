@@ -4,11 +4,16 @@
     <h2 class="vision-title">
       {{ content.title }}
     </h2>
-    <p v-if="content.exerpt" class="vision-excerpt" v-html="$md.render(content.excerpt)" />
+    <p
+      v-if="content.exerpt"
+      class="vision-excerpt"
+      v-html="$md.render(content.excerpt)"
+    />
     <div v-html="$md.render(content.content)" />
     <!-- Comments part -->
   </article>
 </template>
+
 <script>
 export default {
   props: {
@@ -16,13 +21,14 @@ export default {
       type: Object,
       default() {
         return {
-          content: ''
+          content: '',
         }
-      }
-    }
-  }
+      },
+    },
+  },
 }
 </script>
+
 <style scoped>
 @reference "../assets/css/main.css";
 

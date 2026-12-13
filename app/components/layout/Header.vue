@@ -159,6 +159,7 @@ import type { LayoutHeaderProps } from '~/layouts/default.vue'
 import type { MessageObject } from '~/stores/layout'
 import { random } from '~/utils'
 import { useI18n } from 'vue-i18n'
+
 const { locale } = useI18n()
 
 const mode = useColorMode()

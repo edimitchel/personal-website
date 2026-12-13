@@ -79,23 +79,23 @@ export async function translateMarkdown(input: {
   let result: { choices?: { message?: { content?: string } }[] }
   try {
     result = await $fetch<{ choices?: { message?: { content?: string } }[] }>(`${setup.baseURL}/chat/completions`, {
-    timeout: 60_000,
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${setup.apiKey}`,
-    },
-    body: {
-      model: setup.model,
-      temperature: 0,
-      messages: [
-        { role: 'system', content: instructions },
-        {
-          role: 'user',
-          content: `Translate from ${input.sourceLocale} to ${input.targetLocale}.\n\n${input.markdown}`,
-        },
-      ],
-    },
-  })
+      timeout: 60_000,
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${setup.apiKey}`,
+      },
+      body: {
+        model: setup.model,
+        temperature: 0,
+        messages: [
+          { role: 'system', content: instructions },
+          {
+            role: 'user',
+            content: `Translate from ${input.sourceLocale} to ${input.targetLocale}.\n\n${input.markdown}`,
+          },
+        ],
+      },
+    })
   }
   catch (error) {
     const name = error instanceof Error ? error.name : ''

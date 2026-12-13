@@ -8,7 +8,6 @@ import {
   restoreNuxtAssets,
   saveNuxtAssets,
   savePrerenderedRoutes,
-  shouldRestoreNuxtAssets,
   type PrerenderPlan,
 } from '../scripts/incremental-prerender-lib'
 

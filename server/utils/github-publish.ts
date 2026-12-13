@@ -17,8 +17,8 @@ export function publishState() {
 
 function githubCaller(token: string): GithubCaller {
   const headers = {
-    Authorization: `Bearer ${token}`,
-    Accept: 'application/vnd.github+json',
+    'Authorization': `Bearer ${token}`,
+    'Accept': 'application/vnd.github+json',
     'User-Agent': 'personal-website-admin',
     'X-GitHub-Api-Version': '2022-11-28',
   }

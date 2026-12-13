@@ -1,14 +1,14 @@
 <template>
   <div class="admin-meta">
     <div class="admin-meta-grid">
-    <AdminFrontmatterField
-      v-for="field in ordered"
-      :key="field.key"
-      v-model="model"
-      :field="field"
-      :locale="locale"
-      :class="isWide(field) ? 'is-wide' : undefined"
-    />
+      <AdminFrontmatterField
+        v-for="field in ordered"
+        :key="field.key"
+        v-model="model"
+        :field="field"
+        :locale="locale"
+        :class="isWide(field) ? 'is-wide' : undefined"
+      />
     </div>
   </div>
 </template>

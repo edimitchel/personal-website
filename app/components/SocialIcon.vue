@@ -1,7 +1,14 @@
 <template>
   <div class="social-icon">
-    <NuxtLink :to="url" target="_blank" :aria-label="platform">
-      <UIcon :name="iconClass" class="size-full" />
+    <NuxtLink
+      :to="url"
+      target="_blank"
+      :aria-label="platform"
+    >
+      <UIcon
+        :name="iconClass"
+        class="size-full"
+      />
     </NuxtLink>
   </div>
 </template>
@@ -17,19 +24,19 @@ const props = defineProps<Props>()
 const platformConfig = {
   linkedin: {
     baseUrl: 'https://linkedin.com/in/',
-    iconClass: 'i-line-md-linkedin'
+    iconClass: 'i-line-md-linkedin',
   },
   github: {
     baseUrl: 'https://github.com/',
-    iconClass: 'i-line-md-github'
+    iconClass: 'i-line-md-github',
   },
   twitter: {
     baseUrl: 'https://x.com/',
-    iconClass: 'i-line-md-twitter-x'
+    iconClass: 'i-line-md-twitter-x',
   },
   youtube: {
     baseUrl: 'https://youtube.com/@',
-    iconClass: 'i-line-md-youtube'
+    iconClass: 'i-line-md-youtube',
   },
 }
 

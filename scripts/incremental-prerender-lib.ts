@@ -434,11 +434,9 @@ export function savePrerenderedRoutes(
   }
 
   const validRoutes = new Set(collectPrerenderRoutes(contentRoot))
-  for (const route of Object.keys(manifest.routes)) {
-    if (!validRoutes.has(route)) {
-      delete manifest.routes[route]
-    }
-  }
+  manifest.routes = Object.fromEntries(
+    Object.entries(manifest.routes).filter(([route]) => validRoutes.has(route)),
+  )
 
   ensureDir(join(PRERENDER_MANIFEST_PATH, '..'))
   writeFileSync(PRERENDER_MANIFEST_PATH, JSON.stringify(manifest, null, 2))

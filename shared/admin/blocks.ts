@@ -10,15 +10,15 @@ export type DiffBlock = {
   children: DiffBlock[]
 }
 
-type Piece =
-  | { type: 'glue'; raw: string }
-  | { type: 'block'; block: DiffBlock }
+type Piece
+  = | { type: 'glue', raw: string }
+    | { type: 'block', block: DiffBlock }
 
-export type Gap =
-  | { type: 'pair'; left: DiffBlock; right: DiffBlock }
-  | { type: 'insert'; left: DiffBlock }
-  | { type: 'extra'; right: DiffBlock }
-  | { type: 'conflict'; left: DiffBlock; right: DiffBlock }
+export type Gap
+  = | { type: 'pair', left: DiffBlock, right: DiffBlock }
+    | { type: 'insert', left: DiffBlock }
+    | { type: 'extra', right: DiffBlock }
+    | { type: 'conflict', left: DiffBlock, right: DiffBlock }
 
 export type FragmentKind = 'title' | 'text' | 'item' | 'attribute' | 'code'
 
@@ -192,7 +192,7 @@ export function defaultChoice(fragment: Fragment): 'suggest' | 'keep' | 'skip' {
   return 'suggest'
 }
 
-export function applyFragments(raw: string, edits: { start: number; end: number; text: string }[]) {
+export function applyFragments(raw: string, edits: { start: number, end: number, text: string }[]) {
   let next = raw
   for (const edit of [...edits].sort((left, right) => right.start - left.start)) {
     next = next.slice(0, edit.start) + edit.text + next.slice(edit.end)
@@ -390,15 +390,6 @@ function alignSlot(left: DiffBlock[], right: DiffBlock[]): Gap[] {
   return gaps
 }
 
-function flattenPairs(gaps: Gap[]): Gap[] {
-  return gaps.flatMap((gap) => {
-    if (gap.type === 'pair' && gap.left.children.length && gap.right.children.length && gap.left.name && gap.left.name === gap.right.name) {
-      return flattenPairs(alignSlot(gap.left.children, gap.right.children))
-    }
-    return [gap]
-  })
-}
-
 function makeBlock(raw: string, id: string, kind: BlockKind, slot: string, name?: string, anchor?: string): DiffBlock {
   return { id, kind, raw, slot, name, anchor, children: [] }
 }
@@ -465,7 +456,7 @@ function componentEnd(lines: LineSpan[], start: number): number {
   return cursor
 }
 
-function fenceOpen(line: string): { colons: string; name: string } | null {
+function fenceOpen(line: string): { colons: string, name: string } | null {
   const match = /^(:+)([A-Za-z][\w-]*)/.exec(line.trim())
   if (!match?.[1] || !match[2]) return null
   return { colons: match[1], name: match[2] }
@@ -500,7 +491,7 @@ function trimSpan(raw: string, start: number, end: number): [number, number, str
   return [from, to, raw.slice(from, to)]
 }
 
-type LineSpan = { text: string; start: number; end: number }
+type LineSpan = { text: string, start: number, end: number }
 
 function lineSpans(source: string): LineSpan[] {
   const lines: LineSpan[] = []

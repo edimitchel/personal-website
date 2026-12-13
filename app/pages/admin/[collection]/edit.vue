@@ -512,7 +512,6 @@ useSyncedScroll(computed(() => languageMode.value === 'both' ? [frenchEditor.val
 useSyncedScroll(computed(() => languageMode.value === 'both' && viewMode.value !== 'edit' ? [previewFrScroll.value, previewEnScroll.value] : []))
 
 const currentLocale = computed<ContentLocale>(() => path.value.includes('/fr/') ? 'fr' : 'en')
-const localeLabel = computed(() => t(`admin.locales.${currentLocale.value}`))
 const fileStem = computed(() => {
   if (!isContentCollection(collection.value) || !path.value) {
     return ''
@@ -1203,22 +1202,22 @@ async function save() {
         const otherBody = collection.value === 'articles'
           ? withoutPageTitle(otherArticle?.body ?? otherMarkdown.value, otherTitle)
           : await ensureHeading(otherHeading.title ? otherHeading.rest : otherMarkdown.value, otherTitle)
-      await $fetch('/api/admin/drafts', {
-        method: 'PUT',
-        body: {
-          collection: collection.value,
-          path: otherPath,
-          frontmatter: {
-            ...mergeFrontmatter(collection.value, { ...otherFields, title: otherTitle }, otherExtraFields),
-            title: otherTitle,
+        await $fetch('/api/admin/drafts', {
+          method: 'PUT',
+          body: {
+            collection: collection.value,
+            path: otherPath,
+            frontmatter: {
+              ...mergeFrontmatter(collection.value, { ...otherFields, title: otherTitle }, otherExtraFields),
+              title: otherTitle,
+            },
+            body: otherBody,
           },
-          body: otherBody,
-        },
-      })
-      otherBaseline.value = otherMarkdown.value
-      otherDocBaseline.value = JSON.stringify(otherDoc.value)
-      otherExtrasBaseline.value = otherExtras.value
-      otherCaptured.value = true
+        })
+        otherBaseline.value = otherMarkdown.value
+        otherDocBaseline.value = JSON.stringify(otherDoc.value)
+        otherExtrasBaseline.value = otherExtras.value
+        otherCaptured.value = true
       }
     }
     await refresh()

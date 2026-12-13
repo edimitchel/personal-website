@@ -1,25 +1,41 @@
 <template>
-  <div v-if="posts.length" class="posts">
-    <section v-for="[time, posts] of timeSections" :key="time">
-      <h2 v-if="timeSection(time)" class="text-xl uppercase font-bold text-tone-800 py-2">{{ timeSection(time) }}</h2>
-      <Post v-for="post in posts" :key="post.slug" :to="post.slug" :post="post" />
+  <div
+    v-if="posts.length"
+    class="posts"
+  >
+    <section
+      v-for="[time, sectionPosts] of timeSections"
+      :key="time"
+    >
+      <h2
+        v-if="timeSection(time)"
+        class="text-xl uppercase font-bold text-tone-800 py-2"
+      >
+        {{ timeSection(time) }}
+      </h2>
+      <Post
+        v-for="post in sectionPosts"
+        :key="post.slug"
+        :to="post.slug"
+        :post="post"
+      />
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { ArticlesCollectionItem } from '@nuxt/content';
+import type { ArticlesCollectionItem } from '@nuxt/content'
 
 interface Props {
   posts: ArticlesCollectionItem[]
 }
 
-const props = defineProps < Props > ()
+const props = defineProps <Props> ()
 
 const timeSections = computed(() => {
   const sections: Map<number, ArticlesCollectionItem[]> = new Map()
 
-  props.posts.forEach(post => {
+  props.posts.forEach((post) => {
     if (post.meta.timeSection) {
       const key = post.meta.timeSection as number
       if (!sections.has(key)) {
@@ -42,13 +58,14 @@ const timeSections = computed(() => {
 })
 
 function timeSection(time: number) {
-  if(time === new Date().getFullYear()) {
+  if (time === new Date().getFullYear()) {
     return null
   }
 
   return time.toString()
 }
 </script>
+
 <style scoped>
 @reference "../assets/css/main.css";
 

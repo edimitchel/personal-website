@@ -20,8 +20,8 @@ export default defineEventHandler(async (event) => {
 
   const versions = await Promise.all(paths.map(async (path) => {
     const draft = draftByPath.get(path)
-    let frontmatter: Record<string, unknown> = {}
-    let body = ''
+    let frontmatter: Record<string, unknown>
+    let body: string
     if (draft) {
       try {
         frontmatter = parseDraftFrontmatter(draft.frontmatter)

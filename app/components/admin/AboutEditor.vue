@@ -36,12 +36,14 @@
             >
               {{ $t('admin.missingTitle') }}
             </p>
+            <!-- eslint-disable vue/no-mutating-props -->
             <AdminSlugField
               v-if="draft"
               :model-value="String(draft.form.slug ?? '')"
               :title="content.title"
               @update:model-value="draft.form.slug = String($event ?? '')"
             />
+            <!-- eslint-enable vue/no-mutating-props -->
           </div>
           <UFormField :label="$t('admin.fields.description')">
             <UTextarea

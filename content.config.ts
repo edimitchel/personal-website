@@ -1,12 +1,12 @@
-import { defineCollection, defineContentConfig, z } from "@nuxt/content";
-import { defineOgImageSchema } from "nuxt-og-image/content";
-import { defineSchemaOrgSchema } from "nuxt-schema-org/content";
-import { projectStatuses, projectTypes } from "./shared/admin/collections";
+import { defineCollection, defineContentConfig, z } from '@nuxt/content'
+import { defineOgImageSchema } from 'nuxt-og-image/content'
+import { defineSchemaOrgSchema } from 'nuxt-schema-org/content'
+import { projectStatuses, projectTypes } from './shared/admin/collections'
 
 const seoSchema = z.object({
   ogImage: defineOgImageSchema(),
   schemaOrg: defineSchemaOrgSchema(),
-});
+})
 
 // Base content schema for reusability
 const baseContentSchema = z.object({
@@ -18,13 +18,13 @@ const baseContentSchema = z.object({
   slug: z.string(),
   draft: z.boolean().optional().default(false),
   _i18nSourceHash: z.string().optional(),
-}).merge(seoSchema);
+}).merge(seoSchema)
 
 // Translation metadata schema
 const translationMetaSchema = z.object({
   original_slug: z.string().optional(),
   source_content_hash: z.string().optional(),
-});
+})
 
 // Article schema
 const articleSchema = baseContentSchema.extend({
@@ -34,9 +34,9 @@ const articleSchema = baseContentSchema.extend({
   thumbnail: z.string().optional(),
   thumbnail_nudge: z.object({
     x: z.number().optional(),
-    y: z.number().optional()
+    y: z.number().optional(),
   }).optional(),
-}).merge(translationMetaSchema);
+}).merge(translationMetaSchema)
 
 // Project schema
 const projectSchema = baseContentSchema.extend({
@@ -57,7 +57,7 @@ const projectSchema = baseContentSchema.extend({
   image: z.string().editor({ input: 'media' }),
   date: z.string(),
   authors: z.string().array(),
-});
+})
 
 // English files stay at the collection root. French files stay in `fr/`.
 // The site default locale is French, so the collection default must stay English:
@@ -65,7 +65,7 @@ const projectSchema = baseContentSchema.extend({
 const contentI18n = {
   locales: ['en', 'fr'],
   defaultLocale: 'en',
-};
+}
 
 export default defineContentConfig({
   collections: {
@@ -89,5 +89,5 @@ export default defineContentConfig({
       schema: projectSchema,
       i18n: contentI18n,
     }),
-  }
-});
+  },
+})

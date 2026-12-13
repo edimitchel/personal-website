@@ -3,8 +3,8 @@ export async function useContentHreflang(collection: 'articles' | 'projects', co
   const origin = useSiteConfig().url.replace(/\/$/, '')
   const englishQuery = queryCollection(collection).locale('en').stem(contentStem).select('slug')
   const frenchQuery = queryCollection(collection).locale('fr').stem(contentStem).select('slug')
-  let english: { slug?: unknown } | null = null
-  let french: { slug?: unknown } | null = null
+  let english: { slug?: unknown } | null
+  let french: { slug?: unknown } | null
   try {
     ;[english, french] = await Promise.all([
       englishQuery.first(),

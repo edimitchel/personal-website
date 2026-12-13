@@ -43,7 +43,7 @@
       {{ $t('admin.missingTitle') }}
     </p>
   </div>
-    <AdminContentEditor
+  <AdminContentEditor
     v-if="!hideEditor"
     v-model="body"
     v-model:form="form"
