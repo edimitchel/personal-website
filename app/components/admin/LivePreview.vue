@@ -50,6 +50,7 @@ import TechItem from '~/components/content/TechItem.vue'
 import PassionCard from '~/components/content/PassionCard.vue'
 import EnterpriseMission from '~/components/content/EnterpriseMission.vue'
 import EnterpriseVision from '~/components/content/EnterpriseVision.vue'
+import EnterpriseServices from '~/components/content/EnterpriseServices.vue'
 import ServiceItem from '~/components/content/ServiceItem.vue'
 import ContactForm from '~/components/ContactForm.vue'
 import { transformProject } from '~/utils/transformProject'
@@ -60,7 +61,11 @@ const props = defineProps<{
   bare?: boolean
   doc?: Record<string, unknown>
   pageTitle?: string
+  contentLocale?: 'fr' | 'en'
 }>()
+
+const contentLocale = computed(() => props.contentLocale)
+provideContentLocale(contentLocale)
 
 const thumbnail = computed(() => {
   const value = props.doc?.thumbnail
@@ -100,6 +105,8 @@ const components: Record<string, Component> = {
   'enterprise-mission': EnterpriseMission,
   EnterpriseVision,
   'enterprise-vision': EnterpriseVision,
+  EnterpriseServices,
+  'enterprise-services': EnterpriseServices,
   ServiceItem,
   'service-item': ServiceItem,
   ContactForm,

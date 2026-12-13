@@ -53,11 +53,14 @@
   },
   "skills_n_expertise": "Compétences & expertises",
   "tech_stack": "Stack technologique",
-  "passions": "Passions & intérets",
+  "passions": "Passions & intérêts",
   "enterprise_purposes": "L'identité de l'entreprise",
   "experiences": "Expériences",
   "about": {
-    "contact-me": "Me contacter"
+    "contact-me": "Me contacter",
+    "mission": "Mission",
+    "vision": "Vision",
+    "services": "Services"
   },
   "contact": {
     "title": "Me contacter",

@@ -280,6 +280,7 @@
                 :source="sourceFor('fr')"
                 :doc="docFor('fr')"
                 :page-title="pageTitleFor('fr')"
+                content-locale="fr"
                 :size="previewSize"
               />
             </div>
@@ -294,6 +295,7 @@
                 :source="sourceFor('en')"
                 :doc="docFor('en')"
                 :page-title="pageTitleFor('en')"
+                content-locale="en"
                 :size="previewSize"
               />
             </div>
@@ -304,6 +306,7 @@
           :source="previewSource"
           :doc="previewDoc"
           :page-title="pageTitleFor(currentLocale)"
+          :content-locale="currentLocale"
           :size="previewSize"
         />
         <div

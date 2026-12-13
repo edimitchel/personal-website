@@ -4,7 +4,7 @@
     class="py-4"
   >
     <h2 class="text-2xl font-bold m-0 mb-3 text-center text-ink">
-      {{ $t('experiences') }}
+      {{ text('experiences') }}
     </h2>
     <Carousel :items="slides">
       <template #default="{ item }">
@@ -75,6 +75,7 @@ const props = defineProps<{
 }>()
 
 const { locale } = useI18n()
+const { text } = useContentText()
 const { data: loaded } = useAsyncData('project-slides', async () => {
   try {
     const projects = await queryCollection('projects')

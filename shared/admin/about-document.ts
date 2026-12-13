@@ -301,6 +301,8 @@ export function writeAboutBlock(content: AboutContent) {
     '',
     block('enterprise-vision', {}, content.vision),
     '',
+    block('enterprise-services', {}),
+    '',
     services,
     '::',
   ].join('\n')

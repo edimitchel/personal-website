@@ -109,6 +109,9 @@ Doter les entreprises de solutions web innovantes qui stimulent la croissance, a
 Devenir un partenaire de confiance dans la transformation numérique, aidant les organisations de toutes tailles à tirer parti des technologies web modernes pour atteindre leurs objectifs et dépasser les attentes de leurs utilisateurs.
 :::
 
+:::enterprise-services
+:::
+
 :::service-item{name="Développement Web" icon="💻"}
 Applications web personnalisées construites avec des frameworks modernes et les meilleures pratiques.
 :::

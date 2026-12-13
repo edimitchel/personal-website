@@ -21,6 +21,7 @@
               :source="source"
               :doc="doc"
               :page-title="pageTitle"
+              :content-locale="contentLocale"
             />
           </div>
         </div>
@@ -42,6 +43,7 @@
           :source="source"
           :doc="doc"
           :page-title="pageTitle"
+          :content-locale="contentLocale"
         />
       </div>
     </div>
@@ -53,6 +55,7 @@ defineProps<{
   source: string
   doc?: Record<string, unknown>
   pageTitle?: string
+  contentLocale?: 'fr' | 'en'
   size: 'wide' | 'tablet' | 'phone'
   bare?: boolean
 }>()

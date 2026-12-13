@@ -19,7 +19,7 @@
 
     <section class="skills-section my-15">
       <h2 class="text-2xl font-bold my-4 text-center text-ink">
-        {{ $t('skills_n_expertise') }}
+        {{ text('skills_n_expertise') }}
       </h2>
       <div class="grid min-w-0 grid-cols-1 @md:grid-cols-2 @lg:grid-cols-2 gap-6">
         <template v-if="$slots.skills">
@@ -58,7 +58,7 @@
 
     <section class="tech-stack-section mb-12">
       <h2 class="text-2xl font-bold my-8 text-center text-ink">
-        {{ $t('tech_stack') }}
+        {{ text('tech_stack') }}
       </h2>
       <div class="grid min-w-0 grid-cols-1 gap-4">
         <slot name="stack">
@@ -98,7 +98,7 @@
 
     <section class="passions-section mb-12">
       <h2 class="text-2xl font-bold my-8 text-center text-ink">
-        {{ $t('passions') }}
+        {{ text('passions') }}
       </h2>
       <div class="grid grid-cols-1 gap-4 @lg:grid-cols-2">
         <slot name="passions">
@@ -128,13 +128,13 @@
       class="enterprise-section border-y-[5px] border-tone py-4 rounded-[5px] bg-tone-100 p-2"
     >
       <h2 class="text-2xl font-bold my-2 text-center text-ink">
-        {{ $t('enterprise_purposes') }}
+        {{ text('enterprise_purposes') }}
       </h2>
       <div class="flex flex-col p-2 gap-6 text-balance">
         <slot name="enterprise">
           <div>
             <h4 class="text-2xl font-semibold m-0 mb-2 text-ink">
-              Mission
+              {{ text('about.mission') }}
             </h4>
             <p class="text-tone-800 text-balance leading-relaxed m-0">
               {{ enterprise?.mission }}
@@ -142,7 +142,7 @@
           </div>
           <div>
             <h4 class="text-2xl font-semibold m-0 mb-2 text-ink">
-              Vision
+              {{ text('about.vision') }}
             </h4>
             <p class="text-tone-800 text-balance leading-relaxed m-0">
               {{ enterprise?.vision }}
@@ -150,7 +150,7 @@
           </div>
           <div>
             <h4 class="text-2xl font-semibold m-0 mb-2 text-ink">
-              Services
+              {{ text('about.services') }}
             </h4>
             <div class="grid grid-rows-3 gap-2">
               <div
@@ -252,6 +252,7 @@ const props = withDefaults(defineProps<Partial<ProfileData>>(), {
   passions: () => [],
 })
 
+const { text } = useContentText()
 const experienceItems = computed(() => Array.isArray(props.experiences) ? props.experiences : undefined)
 </script>
 

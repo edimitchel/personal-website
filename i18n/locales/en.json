@@ -57,7 +57,10 @@
   "enterprise_purposes": "Enterprise identity",
   "experiences": "Experiences",
   "about": {
-    "contact-me": "Contact me"
+    "contact-me": "Contact me",
+    "mission": "Mission",
+    "vision": "Vision",
+    "services": "Services"
   },
   "contact": {
     "title": "Contact me",
