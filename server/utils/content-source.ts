@@ -1,13 +1,13 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
 import matter from 'gray-matter'
-import { isContentCollection, type ContentCollection } from '~~/shared/admin/collections'
+import type { ContentCollection } from '~~/shared/admin/collections'
 import { normalizeFrontmatter } from '~~/shared/admin/document'
 import { matchContentFile, routeContentPath } from '~~/shared/site/route-content'
-import { loadPublishedMarkdown } from './github-source'
 
 const contentRoot = resolve(process.cwd(), 'content')
 let localContent: Promise<boolean> | undefined
+let bundledContent: Promise<Map<string, string>> | undefined
 
 function absoluteContentFile(relativePath: string) {
   const full = resolve(contentRoot, relativePath)
@@ -22,17 +22,54 @@ function isMissingFile(error: unknown) {
 }
 
 function hasLocalContent() {
-  localContent ??= readdir(contentRoot).then(() => true, () => false)
+  if (!import.meta.dev) {
+    return Promise.resolve(false)
+  }
+  localContent ??= (async () => {
+    try {
+      await readdir(contentRoot)
+      return true
+    }
+    catch {
+      return false
+    }
+  })()
   return localContent
 }
 
-async function publishedFromGithub(collection: ContentCollection) {
-  return loadPublishedMarkdown(collection)
+async function bundledFiles() {
+  bundledContent ??= loadBundledContent()
+  return bundledContent
+}
+
+async function loadBundledContent() {
+  const files = new Map<string, string>()
+  try {
+    const stored = await useStorage('assets:server').getItem('published-content.json')
+    const parsed = typeof stored === 'string' ? JSON.parse(stored) as unknown : stored
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return files
+    }
+    for (const [path, text] of Object.entries(parsed)) {
+      if (typeof text !== 'string' || !path || path.includes('..') || path.startsWith('/') || path.includes('\\')) {
+        continue
+      }
+      files.set(path, text)
+    }
+  }
+  catch (error) {
+    console.error('[admin] published catalog', error instanceof Error ? error.message : error)
+  }
+  return files
+}
+
+function pathsIn(files: Map<string, string>, collection: ContentCollection) {
+  return [...files.keys()].filter(path => path.startsWith(`${collection}/`)).sort()
 }
 
 export async function listPublishedPaths(collection: ContentCollection) {
   if (!await hasLocalContent()) {
-    return [...(await publishedFromGithub(collection)).keys()].sort()
+    return pathsIn(await bundledFiles(), collection)
   }
   const root = join(contentRoot, collection)
   try {
@@ -42,7 +79,8 @@ export async function listPublishedPaths(collection: ContentCollection) {
     if (isMissingFile(error)) {
       return []
     }
-    throw error
+    console.error('[admin] content list', error instanceof Error ? error.message : error)
+    return []
   }
 
   const files: string[] = []
@@ -69,7 +107,13 @@ export async function listPublishedPaths(collection: ContentCollection) {
     }
   }
 
-  await walk(join(contentRoot, collection))
+  try {
+    await walk(join(contentRoot, collection))
+  }
+  catch (error) {
+    console.error('[admin] content list', error instanceof Error ? error.message : error)
+    return []
+  }
   return files.sort()
 }
 
@@ -116,13 +160,8 @@ export function writeContentMarkdown(frontmatter: Record<string, unknown>, body:
 }
 
 export async function readRawContent(relativePath: string) {
-  const collection = relativePath.split('/')[0] ?? ''
   if (!await hasLocalContent()) {
-    if (!isContentCollection(collection)) {
-      return null
-    }
-    const files = await publishedFromGithub(collection)
-    return files.get(relativePath) ?? null
+    return (await bundledFiles()).get(relativePath) ?? null
   }
   try {
     return await readFile(absoluteContentFile(relativePath), 'utf8')
@@ -131,7 +170,8 @@ export async function readRawContent(relativePath: string) {
     if (isMissingFile(error)) {
       return null
     }
-    throw error
+    console.error('[admin] content file', error instanceof Error ? error.message : error)
+    return null
   }
 }
 

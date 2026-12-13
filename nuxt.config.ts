@@ -1,7 +1,9 @@
 import { collectPrerenderRoutes } from './scripts/collect-prerender-routes'
 import { writeLocalImageManifest } from './scripts/local-image-manifest'
+import { writePublishedContent } from './scripts/published-content'
 
 writeLocalImageManifest()
+writePublishedContent()
 
 export default defineNuxtConfig({
 

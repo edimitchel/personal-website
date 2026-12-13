@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { collectLocalImagePaths } from '../../scripts/local-image-manifest'
+import { collectPublishedContent } from '../../scripts/published-content'
 import { imageObjectName, localImageSrc, mediaAlt, mediaPreview, uploadedImageSrc } from '../../shared/admin/media'
 
 describe('media library', () => {
@@ -44,5 +45,12 @@ describe('media library', () => {
     expect(paths).toContain('/images/self-image.jpeg')
     expect(paths.every(path => path.startsWith('/images/') && !path.includes('..'))).toBe(true)
     expect(JSON.parse(readFileSync('server/assets/local-images.json', 'utf8'))).toEqual(paths)
+  })
+
+  it('packs the published markdown for the worker', () => {
+    const files = collectPublishedContent()
+    const path = 'articles/fr/les-outils-gratuits-que-jutilise.md'
+    expect(files[path]).toContain('title: Les outils gratuits que j\'utilise')
+    expect(Object.keys(files).every(key => !key.includes('..') && key.endsWith('.md'))).toBe(true)
   })
 })

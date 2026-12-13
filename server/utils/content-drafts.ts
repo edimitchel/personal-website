@@ -39,12 +39,22 @@ function draftId(collection: ContentCollection, path: string) {
   return `${collection}:${path}`
 }
 
+function draftFailure(error: unknown) {
+  console.error('[admin] drafts', error instanceof Error ? error.message : error)
+}
+
 export async function listDrafts(collection: ContentCollection) {
-  await ensureDraftsTable()
-  return db.select().from(contentDrafts).where(and(
-    eq(contentDrafts.collection, collection),
-    eq(contentDrafts.status, 'draft'),
-  ))
+  try {
+    await ensureDraftsTable()
+    return await db.select().from(contentDrafts).where(and(
+      eq(contentDrafts.collection, collection),
+      eq(contentDrafts.status, 'draft'),
+    ))
+  }
+  catch (error) {
+    draftFailure(error)
+    return []
+  }
 }
 
 export async function readDraft(collection: ContentCollection, path: string) {
@@ -56,13 +66,19 @@ export async function readPublishedCopy(collection: ContentCollection, path: str
 }
 
 async function readStored(collection: ContentCollection, path: string, status: 'draft' | 'published') {
-  await ensureDraftsTable()
-  const rows = await db.select().from(contentDrafts).where(and(
-    eq(contentDrafts.collection, collection),
-    eq(contentDrafts.path, path),
-    eq(contentDrafts.status, status),
-  )).limit(1)
-  return rows[0] ?? null
+  try {
+    await ensureDraftsTable()
+    const rows = await db.select().from(contentDrafts).where(and(
+      eq(contentDrafts.collection, collection),
+      eq(contentDrafts.path, path),
+      eq(contentDrafts.status, status),
+    )).limit(1)
+    return rows[0] ?? null
+  }
+  catch (error) {
+    draftFailure(error)
+    return null
+  }
 }
 
 export async function saveDraft(input: {
