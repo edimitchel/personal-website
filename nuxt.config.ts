@@ -161,6 +161,19 @@ export default defineNuxtConfig({
     },
   },
 
+  hooks: {
+    'ready'(nuxt) {
+      nuxt.hook('app:resolve', (app) => {
+        if (!nuxt.options.test) {
+          return
+        }
+        // The test runner does not start a server. The client session plugin
+        // would call /api/auth/get-session and log ECONNREFUSED.
+        app.plugins = app.plugins.filter(plugin => !plugin.src.includes('/session.client'))
+      })
+    },
+  },
+
   auth: {
     hubSecondaryStorage: false,
     preserveRedirect: true,
