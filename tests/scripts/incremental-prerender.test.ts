@@ -2,6 +2,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { prerenderPublicBody } from '../../shared/site/prerender-public'
 import {
   cachedHtmlReferencesValid,
   extractNuxtAssetReferences,
@@ -88,6 +89,15 @@ describe('shouldFullPrerender', () => {
 
     expect(result.full).toBe(false)
     expect(result.shellChanged).toBe(false)
+  })
+})
+
+describe('prerender public responses', () => {
+  it('answers the session and preview calls without an auth secret', () => {
+    expect(prerenderPublicBody('/api/auth/get-session')).toEqual({ session: null, user: null })
+    expect(prerenderPublicBody('/api/auth/get-session?foo=1')).toEqual({ session: null, user: null })
+    expect(prerenderPublicBody('/api/preview')).toEqual({ admin: false, enabled: false })
+    expect(prerenderPublicBody('/articles/foo')).toBeUndefined()
   })
 })
 

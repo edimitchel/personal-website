@@ -11,7 +11,10 @@ export default defineVitestConfig({
       nuxt: {
         domEnvironment: 'happy-dom', // 'happy-dom' (default) or 'jsdom'
         overrides: {
-          // other nuxt config you want to pass
+          // @nuxt/test-utils forces ssr: false and that default wins over this file.
+          // The test runner is not a public site and cannot render OG images.
+          ogImage: { enabled: false },
+          site: { indexable: false },
         },
       },
     },

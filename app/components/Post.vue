@@ -23,14 +23,12 @@
         >{{ category }}</small>
       </div>
     </header>
-    <h2
-      class="post__title"
-      v-html="post.title"
-    />
-    <p
-      class="post__description"
-      v-html="post.description"
-    />
+    <h2 class="post__title">
+      {{ post.title }}
+    </h2>
+    <p class="post__description">
+      {{ post.description }}
+    </p>
   </NuxtLinkLocale>
 </template>
 

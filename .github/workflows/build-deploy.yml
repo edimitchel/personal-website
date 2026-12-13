@@ -29,34 +29,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  runner:
-    name: Runner
-    runs-on: ubuntu-latest
-    if: github.actor != 'github-actions[bot]'
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      labels: ${{ steps.pick.outputs.labels }}
-    steps:
-      - name: Prefer a self-hosted runner when one is online
-        id: pick
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set +e
-          count=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runners" --jq '[.runners[] | select(.status=="online")] | length' 2>/dev/null)
-          set -e
-          if [ "${count:-0}" != "0" ]; then
-            echo 'labels=["self-hosted","linux"]' >> "$GITHUB_OUTPUT"
-          else
-            echo 'labels=["ubuntu-latest"]' >> "$GITHUB_OUTPUT"
-          fi
-
   lint:
     name: Lint
-    needs: runner
-    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
+    runs-on: ubuntu-latest
     if: github.actor != 'github-actions[bot]'
     steps:
       - name: Checkout repository
@@ -81,8 +56,7 @@ jobs:
 
   test:
     name: Tests
-    needs: runner
-    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
+    runs-on: ubuntu-latest
     if: github.actor != 'github-actions[bot]'
     steps:
       - name: Checkout repository
@@ -106,8 +80,8 @@ jobs:
         run: pnpm test:run
 
   build-deploy:
-    needs: [runner, lint, test]
-    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
+    needs: [lint, test]
+    runs-on: ubuntu-latest
     environment: Cloudflare
 
     # Skip if commit was made by a bot to prevent infinite loops
