@@ -137,9 +137,6 @@ export default defineNuxtConfig({
     cloudflare: {
       deployConfig: true,
       nodeCompat: true,
-      wrangler: {
-        compatibility_flags: ['nodejs_compat', 'legacy_module_registry'],
-      },
     },
     prerender: {
       routes: collectPrerenderRoutes(),
