@@ -1,3 +1,4 @@
+import { $fetch } from 'ofetch'
 import { decidePublish } from '~~/shared/admin/paths'
 import { commitContentAndOpenPull, GithubPublishError, type GithubCaller } from '~~/shared/admin/github-commit'
 

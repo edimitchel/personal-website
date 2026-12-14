@@ -27,7 +27,15 @@ export async function useSitePreview() {
         frontmatter: result.frontmatter,
       }
     },
-    { watch: [() => route.path] },
+    {
+      watch: [() => route.path],
+      getCachedData(key, nuxtApp) {
+        if (import.meta.client) {
+          return undefined
+        }
+        return nuxtApp.payload.data[key] ?? nuxtApp.static.data[key]
+      },
+    },
   )
 
   const admin = computed(() => data.value?.admin ?? false)

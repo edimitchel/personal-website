@@ -1,3 +1,4 @@
+import { $fetch } from 'ofetch'
 import type { ContentCollection } from '~~/shared/admin/collections'
 import { filesFromCollectionEntries, githubEnvelopeEntries } from '~~/shared/admin/github-content'
 import { pathsFromGithubTree } from '~~/shared/site/route-content'

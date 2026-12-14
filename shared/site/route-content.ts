@@ -1,3 +1,16 @@
+export function adminEditHref(routePath: string) {
+  const contentPath = routeContentPath(routePath)
+  if (!contentPath) {
+    return null
+  }
+  const collection = contentPath.split('/')[0]
+  if (collection !== 'pages' && collection !== 'articles' && collection !== 'projects') {
+    return null
+  }
+  const params = new URLSearchParams({ path: contentPath })
+  return `/admin/${collection}/edit?${params.toString()}`
+}
+
 export function routeContentPath(routePath: string) {
   const english = routePath === '/en' || routePath.startsWith('/en/')
   const bare = english ? (routePath.slice(3) || '/') : routePath

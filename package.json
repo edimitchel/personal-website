@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.22.0"
   },
   "scripts": {
     "dev": "nuxt dev",
@@ -31,6 +31,7 @@
     "@nuxtjs/better-auth": "0.3.16",
     "@nuxtjs/color-mode": "4.1.0",
     "@nuxtjs/i18n": "10.6.0",
+    "@nuxtjs/mcp-toolkit": "1.0.0-beta.10",
     "@pinia/nuxt": "^1.0.3",
     "@resvg/resvg-js": "^2.6.2",
     "@resvg/resvg-wasm": "^2.6.2",
@@ -40,10 +41,12 @@
     "comark": "^0.9.1",
     "drizzle-orm": "^0.45.2",
     "motion-v": "^1.9.0",
+    "nitro": "3.0.261211-rc",
     "nuxt": "~4.7.1",
     "nuxt-og-image": "7.0.7",
     "nuxt-schema-org": "7.0.1",
     "nuxt-seo-utils": "9.0.1",
+    "ofetch": "^1.5.1",
     "ogl": "^1.0.11",
     "pinia": "4.1.0",
     "satori": "^0.47.1",
@@ -81,6 +84,9 @@
       "unrs-resolver",
       "vue-demi",
       "workerd"
-    ]
+    ],
+    "patchedDependencies": {
+      "nitro-mcp-toolkit@1.0.0-beta.10": "patches/nitro-mcp-toolkit@1.0.0-beta.10.patch"
+    }
   }
 }

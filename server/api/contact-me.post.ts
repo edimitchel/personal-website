@@ -1,3 +1,4 @@
+import { $fetch } from 'ofetch'
 import { z } from 'zod'
 
 const contactMeSchema = z.object({

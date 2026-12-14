@@ -1,7 +1,8 @@
 {
   "preview": {
-    "toggle": "Preview",
-    "active": "Preview on"
+    "edit": "Edit",
+    "toggle": "Show the draft",
+    "active": "Draft shown"
   },
   "header": {
     "about": "About",

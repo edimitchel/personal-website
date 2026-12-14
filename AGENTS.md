@@ -12,7 +12,7 @@ Le détail des étapes et les décisions (UnoCSS, UEditor, persistance) est dans
 ## Stack actuelle (à connaître)
 
 - Nuxt **4.4.8**, Vue **3.5**, Nitro **2.13.4**, preset **`cloudflare_module`**
-- pnpm **10.28.0**, Node **>= 22** (`.nvmrc` = 22)
+- pnpm **10.28.0**, Node **>= 22.22** (`.nvmrc` = 22.22.0) — requis par Nitro 3
 - @nuxt/content **3.14.0**, @nuxtjs/i18n **10.4.0** (FR défaut sans préfixe, EN sous `/en`)
 - @nuxthub/core (bindings D1 `DB`, KV `KV`/`CACHE`, R2 `BLOB` déjà dans `wrangler.jsonc`)
 - UnoCSS (presetWind4) **en cours de remplacement** par Nuxt UI + Tailwind CSS v4 — ne pas rajouter de dépendances UnoCSS

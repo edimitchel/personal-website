@@ -61,6 +61,7 @@
 <script setup lang="ts">
 import type { AuthFormField, FormSubmitEvent } from '@nuxt/ui'
 import { z } from 'zod'
+import { safeRedirect } from '~~/shared/admin/redirect'
 
 definePageMeta({
   layout: 'admin',
@@ -134,19 +135,6 @@ const providers = computed(() => {
     },
   }]
 })
-
-function safeRedirect(value: unknown) {
-  if (typeof value !== 'string') {
-    return '/admin'
-  }
-  if (!value.startsWith('/admin') || value.startsWith('//') || value.includes('\\') || value.includes('://')) {
-    return '/admin'
-  }
-  if (value.startsWith('/admin/login')) {
-    return '/admin'
-  }
-  return value
-}
 
 function errorText(action: { error: { value: { code?: string, status?: number, error?: { code?: string } } | null } }) {
   const value = action.error.value

@@ -13,6 +13,7 @@ export default defineNuxtConfig({
     './modules/incremental-prerender',
     '@nuxthub/core',
     '@nuxtjs/better-auth',
+    '@nuxtjs/mcp-toolkit',
     '@nuxt/eslint',
     '@nuxt/content',
     '@nuxt/image',
@@ -115,6 +116,10 @@ export default defineNuxtConfig({
     '/en/admin/login': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'guest', redirectTo: '/admin' } },
     '/en/admin': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
     '/en/admin/**': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
+    '/mcp': { headers: { 'x-robots-tag': 'noindex, nofollow' } },
+    '/mcp/**': { headers: { 'x-robots-tag': 'noindex, nofollow' } },
+    '/.well-known/oauth-protected-resource/**': { headers: { 'x-robots-tag': 'noindex, nofollow' } },
+    '/.well-known/oauth-authorization-server/**': { headers: { 'x-robots-tag': 'noindex, nofollow' } },
   },
   experimental: {
     defaults: {
@@ -132,12 +137,15 @@ export default defineNuxtConfig({
     cloudflare: {
       deployConfig: true,
       nodeCompat: true,
+      wrangler: {
+        compatibility_flags: ['nodejs_compat', 'legacy_module_registry'],
+      },
     },
     prerender: {
       routes: collectPrerenderRoutes(),
       crawlLinks: false,
       failOnError: process.env.NUXT_PRERENDER_FAIL_ON_ERROR === 'true',
-      ignore: ['/_og/**', '/admin', '/admin/**', '/en/admin', '/en/admin/**'],
+      ignore: ['/_og/**', '/admin', '/admin/**', '/en/admin', '/en/admin/**', '/mcp', '/mcp/**'],
     },
   },
 
@@ -217,6 +225,11 @@ export default defineNuxtConfig({
     serverBundle: {
       collections: ['mdi', 'logos', 'heroicons', 'lucide', 'line-md', 'ic', 'skill-icons', 'unjs', 'svg-spinners', 'noto-v1'],
     },
+  },
+
+  mcp: {
+    name: 'Michel Edighoffer',
+    version: '1.0.0',
   },
 
   ogImage: {

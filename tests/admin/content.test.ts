@@ -7,7 +7,8 @@ import { articleDocument, inspectHeading, withoutPageTitle } from '../../shared/
 import { untranslatedParagraphs, type ProseBlock } from '../../shared/admin/paragraphs'
 import { articleChoices } from '../../shared/admin/articles'
 import { fileStemFromPath, groupByLocale, localeState, pathForLocale, type ListedDocument } from '../../shared/admin/locales'
-import { matchContentFile, pathsFromGithubTree, publicContentPath, routeContentPath } from '../../shared/site/route-content'
+import { safeRedirect, withLiveReturn } from '../../shared/admin/redirect'
+import { adminEditHref, matchContentFile, pathsFromGithubTree, publicContentPath, routeContentPath } from '../../shared/site/route-content'
 import { selectLiveMarkdown } from '../../shared/site/live-content'
 import { bootstrapMatches, isAllowedAdminEmail, sessionIsAdmin } from '../../shared/admin/auth'
 import { decidePublish, isAdminApiPath, isAdminPath, parseContentPath } from '../../shared/admin/paths'
@@ -176,6 +177,24 @@ describe('live preview routes', () => {
     expect(routeContentPath('/en')).toBe('pages/about.md')
     expect(routeContentPath('/articles/new-website')).toBe('articles/fr/new-website.md')
     expect(routeContentPath('/en/projects/logitud')).toBe('projects/logitud.md')
+  })
+
+  it('links a public page to its admin editor', () => {
+    expect(adminEditHref('/')).toBe('/admin/pages/edit?path=pages%2Ffr%2Fabout.md')
+    expect(adminEditHref('/en')).toBe('/admin/pages/edit?path=pages%2Fabout.md')
+    expect(adminEditHref('/articles/new-website')).toBe('/admin/articles/edit?path=articles%2Ffr%2Fnew-website.md')
+    expect(adminEditHref('/en/projects/logitud')).toBe('/admin/projects/edit?path=projects%2Flogitud.md')
+    expect(adminEditHref('/nowhere')).toBeNull()
+  })
+
+  it('keeps a login return on this site and asks the draft to open', () => {
+    expect(safeRedirect('/admin/pages/edit?path=pages%2Ffr%2Fabout.md')).toBe('/admin/pages/edit?path=pages%2Ffr%2Fabout.md')
+    expect(safeRedirect('/articles/note?live=1')).toBe('/articles/note?live=1')
+    expect(safeRedirect('https://example.test')).toBe('/admin')
+    expect(safeRedirect('//example.test')).toBe('/admin')
+    expect(safeRedirect('/admin/login')).toBe('/admin')
+    expect(withLiveReturn('/en/projects/logitud')).toBe('/en/projects/logitud?live=1')
+    expect(withLiveReturn('/articles/note?x=1')).toBe('/articles/note?x=1&live=1')
   })
 
   it('keeps markdown files of one collection from a GitHub tree', () => {

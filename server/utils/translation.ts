@@ -1,3 +1,4 @@
+import { $fetch } from 'ofetch'
 import { readContentMarkdown, writeContentMarkdown } from './content-source'
 
 const providers = {
