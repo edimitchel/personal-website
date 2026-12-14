@@ -19,8 +19,10 @@ export type TranslationProviderId = keyof typeof providers
 
 const instructions = `You translate a Markdown document.
 Return only the translated Markdown, with no commentary and no code fence around the whole document.
-Keep YAML keys, slugs, dates, URLs, component names, MDC blocks (::Component, slots, props) and fenced code unchanged.
-Translate human-readable text only.
+Keep YAML keys, slugs, dates, URLs, component names, slot names (#identity, #skills, #stack, #passions, #enterprise), icon values, product names, and fenced code unchanged.
+Translate human-readable prose, including the values of category, title, level, skills-title, stack-title, passions-title, enterprise-title, and experiences-title.
+Translate a name attribute when it is a phrase, and leave product or library names unchanged.
+Do not translate attribute names or bindings such as :experiences.
 Do not add or keep a _i18nSourceHash field.`
 
 export function resolveTranslationSetup(config: {

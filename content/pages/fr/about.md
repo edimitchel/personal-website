@@ -5,7 +5,7 @@ title: "Développeur Web Full Stack & Innovateur Numérique"
 description: "Développeur web passionné avec une expertise dans la création d'applications modernes et réactives. Spécilisé pour trouver les meilleures solutions transformant une idée en expériences utilisateur optimales."
 ---
 
-::About{:experiences="experiences"}
+::About{:experiences="experiences" skills-title="Compétences & expertises" stack-title="Stack technologique" passions-title="Passions & intérêts" enterprise-title="L'identité de l'entreprise" experiences-title="Expériences"}
 #identity
 # Développeur Web Full Stack & Innovateur Numérique
 
@@ -101,15 +101,15 @@ Apprendre en continu et rester à jour avec les dernières technologies et tenda
 :::
 
 #enterprise
-:::enterprise-mission
+:::enterprise-mission{title="Mission"}
 Doter les entreprises de solutions web innovantes qui stimulent la croissance, améliorent l'engagement des utilisateurs et créent un impact numérique durable grâce à des technologies de pointe et à une conception réfléchie.
 :::
 
-:::enterprise-vision
+:::enterprise-vision{title="Vision"}
 Devenir un partenaire de confiance dans la transformation numérique, aidant les organisations de toutes tailles à tirer parti des technologies web modernes pour atteindre leurs objectifs et dépasser les attentes de leurs utilisateurs.
 :::
 
-:::enterprise-services
+:::enterprise-services{title="Services"}
 :::
 
 :::service-item{name="Développement Web" icon="💻"}

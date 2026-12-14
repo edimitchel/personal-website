@@ -69,6 +69,12 @@
       </template>
       <template #content>
         <div class="grid gap-4 pt-3">
+          <UFormField :label="$t('admin.fields.title')">
+            <UInput
+              v-model="content.skillsTitle"
+              class="w-full"
+            />
+          </UFormField>
           <div
             v-for="(group, index) in content.skills"
             :key="index"
@@ -118,6 +124,12 @@
       </template>
       <template #content>
         <div class="grid gap-4 pt-3">
+          <UFormField :label="$t('admin.fields.title')">
+            <UInput
+              v-model="content.stackTitle"
+              class="w-full"
+            />
+          </UFormField>
           <div
             v-for="(group, index) in content.stack"
             :key="index"
@@ -193,6 +205,12 @@
       </template>
       <template #content>
         <div class="grid gap-3 pt-3">
+          <UFormField :label="$t('admin.fields.title')">
+            <UInput
+              v-model="content.passionsTitle"
+              class="w-full"
+            />
+          </UFormField>
           <div
             v-for="(passion, index) in content.passions"
             :key="index"
@@ -240,17 +258,41 @@
       </template>
       <template #content>
         <div class="grid gap-3 pt-3">
-          <UFormField :label="$t('admin.about.mission')">
-            <UTextarea
-              v-model="content.mission"
-              :rows="3"
+          <UFormField :label="$t('admin.fields.title')">
+            <UInput
+              v-model="content.enterpriseTitle"
               class="w-full"
             />
           </UFormField>
+          <UFormField :label="$t('admin.about.mission')">
+            <div class="grid w-full gap-2">
+              <UInput
+                v-model="content.missionTitle"
+                :placeholder="$t('admin.fields.title')"
+              />
+              <UTextarea
+                v-model="content.mission"
+                :rows="3"
+                class="w-full"
+              />
+            </div>
+          </UFormField>
           <UFormField :label="$t('admin.about.vision')">
-            <UTextarea
-              v-model="content.vision"
-              :rows="3"
+            <div class="grid w-full gap-2">
+              <UInput
+                v-model="content.visionTitle"
+                :placeholder="$t('admin.fields.title')"
+              />
+              <UTextarea
+                v-model="content.vision"
+                :rows="3"
+                class="w-full"
+              />
+            </div>
+          </UFormField>
+          <UFormField :label="$t('admin.about.services')">
+            <UInput
+              v-model="content.servicesTitle"
               class="w-full"
             />
           </UFormField>
@@ -281,10 +323,16 @@
       </template>
     </UCollapsible>
 
+    <UFormField :label="$t('experiences')">
+      <UInput
+        v-model="content.experiencesTitle"
+        class="w-full"
+      />
+    </UFormField>
     <p class="text-muted text-sm">
       {{ $t('admin.about.experiences') }}
     </p>
-    <ProjectSlider />
+    <ProjectSlider :title="content.experiencesTitle" />
   </div>
 </template>
 

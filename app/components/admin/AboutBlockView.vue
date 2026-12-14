@@ -40,6 +40,9 @@ watch(content, (value) => {
   if (!value || skipWrite) {
     return
   }
+  if (draft && value.description !== String(draft.form.description ?? '')) {
+    draft.form.description = value.description
+  }
   const raw = writeAboutBlock(value)
   if (raw === props.node.attrs.raw) {
     return

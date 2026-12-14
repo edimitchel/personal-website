@@ -4,7 +4,7 @@ title: "Full Stack Web Developer & Digital Innovator"
 description: "Passionate web developer with expertise in creating modern, responsive, and user-friendly applications. I specialize in building scalable solutions that bridge the gap between design and functionality."
 ---
 
-::About{:experiences="experiences"}
+::About{:experiences="experiences" skills-title="Skills & Expertise" stack-title="Technology Stack" passions-title="Passions & interests" enterprise-title="Enterprise identity" experiences-title="Experiences"}
 #identity
 # Full Stack Web Developer & Digital Innovator
 
@@ -100,15 +100,15 @@ Continuously learning and staying updated with the latest technologies and trend
 :::
 
 #enterprise
-:::enterprise-mission
+:::enterprise-mission{title="Mission"}
 Empowering businesses with innovative web solutions that drive growth, enhance user engagement, and create lasting digital impact through cutting-edge technology and thoughtful design.
 :::
 
-:::enterprise-vision
+:::enterprise-vision{title="Vision"}
 To be a trusted partner in digital transformation, helping organizations of all sizes leverage the power of modern web technologies to achieve their goals and exceed their users' expectations.
 :::
 
-:::enterprise-services
+:::enterprise-services{title="Services"}
 :::
 
 :::service-item{name="Web Development" icon="💻"}

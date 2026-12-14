@@ -739,7 +739,9 @@ async function readLocale(locale: ContentLocale): Promise<TranslationDocument> {
   }
   if (otherCaptured.value) {
     const heading = await inspectHeading(otherMarkdown.value)
-    const title = heading.title || String(otherDoc.value.title ?? '').trim()
+    const about = /::about\b/i.test(otherMarkdown.value)
+    const stored = String(otherDoc.value.title ?? '').trim()
+    const title = (about ? heading.later : '') || heading.title || stored
     return {
       title,
       body: heading.title ? heading.rest : otherMarkdown.value,
@@ -762,7 +764,9 @@ async function readLocale(locale: ContentLocale): Promise<TranslationDocument> {
     const sourceBody = content?.body ?? ''
     const split = splitFrontmatter(collection.value, content?.frontmatter ?? { lang: locale })
     const heading = await inspectHeading(sourceBody)
-    const title = heading.title || String(split.fields.title ?? '').trim()
+    const about = /::about\b/i.test(sourceBody)
+    const stored = String(split.fields.title ?? '').trim()
+    const title = (about ? heading.later : '') || heading.title || stored
     return {
       title,
       body: heading.title ? heading.rest : sourceBody,
@@ -862,7 +866,8 @@ async function proposeTranslation() {
     const frontmatter = content?.frontmatter ?? {}
     const sourceBody = content?.body ?? ''
     const title = typeof frontmatter.title === 'string' ? frontmatter.title.trim() : ''
-    const text = sourceBody.trimStart().startsWith('# ') || !title
+    const about = /::about\b/i.test(sourceBody)
+    const text = about || sourceBody.trimStart().startsWith('# ') || !title
       ? sourceBody
       : `# ${title}\n\n${sourceBody}`
     if (!text.trim()) {
@@ -1163,7 +1168,9 @@ async function save() {
   const title = documentTitle.value.trim()
   const draftBody = collection.value === 'articles'
     ? withoutPageTitle(body.value, title)
-    : await ensureHeading(body.value, title)
+    : hasAbout.value
+      ? body.value
+      : await ensureHeading(body.value, title)
   pendingAction.value = 'save'
   try {
     await $fetch('/api/admin/drafts', {
@@ -1194,17 +1201,20 @@ async function save() {
       }
       const otherHeading = await inspectHeading(otherMarkdown.value)
       const otherStored = String(otherFields.title ?? '').trim()
+      const otherAbout = /::about\b/i.test(otherMarkdown.value)
       const otherArticle = collection.value === 'articles'
         ? articleDocument(otherStored, otherMarkdown.value, otherHeading)
         : null
-      const otherTitle = otherArticle?.title || otherHeading.title || otherStored
+      const otherTitle = otherArticle?.title || otherHeading.title || (otherAbout ? otherHeading.later : '') || otherStored
       if (!otherTitle) {
         toast.add({ title: t('admin.missingTitle'), color: 'warning' })
       }
       else if (otherPath) {
         const otherBody = collection.value === 'articles'
           ? withoutPageTitle(otherArticle?.body ?? otherMarkdown.value, otherTitle)
-          : await ensureHeading(otherHeading.title ? otherHeading.rest : otherMarkdown.value, otherTitle)
+          : otherAbout
+            ? otherMarkdown.value
+            : await ensureHeading(otherHeading.title ? otherHeading.rest : otherMarkdown.value, otherTitle)
         await $fetch('/api/admin/drafts', {
           method: 'PUT',
           body: {

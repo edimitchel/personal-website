@@ -33,11 +33,19 @@ export type AboutContent = {
   name: string
   title: string
   description: string
+  skillsTitle: string
+  stackTitle: string
+  passionsTitle: string
+  enterpriseTitle: string
+  experiencesTitle: string
   skills: AboutGroup[]
   stack: AboutStack[]
   passions: AboutPassion[]
+  missionTitle: string
   mission: string
+  visionTitle: string
   vision: string
+  servicesTitle: string
   services: AboutService[]
 }
 
@@ -61,7 +69,8 @@ function textOf(node: Node): string {
 
 function prop(block: Block, key: string) {
   const props = block[1] ?? {}
-  const value = props[key] ?? props[`:${key}`]
+  const camel = key.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
+  const value = props[key] ?? props[`:${key}`] ?? props[camel] ?? props[`:${camel}`]
   return value == null ? '' : String(value)
 }
 
@@ -112,11 +121,19 @@ function fromSlots(about: Block, frontmatter: Record<string, unknown>): AboutCon
   const passions = slot(about, 'passions')
   const enterprise = slot(about, 'enterprise')
   const enterpriseNodes = enterprise ? children(enterprise) : []
+  const mission = blocksNamed(enterpriseNodes, 'enterprise-mission')[0]
+  const vision = blocksNamed(enterpriseNodes, 'enterprise-vision')[0]
+  const services = blocksNamed(enterpriseNodes, 'enterprise-services')[0]
 
   return {
     name: String(frontmatter.name ?? ''),
     title: heading(identity),
     description: paragraph(identity.filter(node => !(isBlock(node) && (node[0] === 'h1' || node[0] === 'h2')))),
+    skillsTitle: prop(about, 'skills-title'),
+    stackTitle: prop(about, 'stack-title'),
+    passionsTitle: prop(about, 'passions-title'),
+    enterpriseTitle: prop(about, 'enterprise-title'),
+    experiencesTitle: prop(about, 'experiences-title'),
     skills: blocksNamed(skills ? children(skills) : [], 'skill-group').map(group => ({
       category: prop(group, 'category'),
       icon: prop(group, 'icon'),
@@ -135,8 +152,11 @@ function fromSlots(about: Block, frontmatter: Record<string, unknown>): AboutCon
       icon: prop(card, 'icon'),
       description: textOf(card).replace(/\s+/g, ' ').trim(),
     })),
-    mission: textOf(blocksNamed(enterpriseNodes, 'enterprise-mission')[0] ?? ['enterprise-mission', {}]).trim(),
-    vision: textOf(blocksNamed(enterpriseNodes, 'enterprise-vision')[0] ?? ['enterprise-vision', {}]).trim(),
+    missionTitle: mission ? prop(mission, 'title') : '',
+    mission: textOf(mission ?? ['enterprise-mission', {}]).trim(),
+    visionTitle: vision ? prop(vision, 'title') : '',
+    vision: textOf(vision ?? ['enterprise-vision', {}]).trim(),
+    servicesTitle: services ? prop(services, 'title') : '',
     services: blocksNamed(enterpriseNodes, 'service-item').map(service => ({
       name: prop(service, 'name'),
       icon: prop(service, 'icon'),
@@ -169,6 +189,11 @@ function fromProps(props: Record<string, unknown>, frontmatter: Record<string, u
     name: String(frontmatter.name ?? ''),
     title: String(frontmatter.title ?? ''),
     description: String(frontmatter.description ?? ''),
+    skillsTitle: String(props['skills-title'] ?? props.skillsTitle ?? ''),
+    stackTitle: String(props['stack-title'] ?? props.stackTitle ?? ''),
+    passionsTitle: String(props['passions-title'] ?? props.passionsTitle ?? ''),
+    enterpriseTitle: String(props['enterprise-title'] ?? props.enterpriseTitle ?? ''),
+    experiencesTitle: String(props['experiences-title'] ?? props.experiencesTitle ?? ''),
     skills: asGroups(props[':skills']),
     stack: stack.map((entry) => {
       const group = entry as Record<string, unknown>
@@ -193,8 +218,11 @@ function fromProps(props: Record<string, unknown>, frontmatter: Record<string, u
         description: String(passion.description ?? ''),
       }
     }),
+    missionTitle: String(enterprise.missionTitle ?? ''),
     mission: String(enterprise.mission ?? ''),
+    visionTitle: String(enterprise.visionTitle ?? ''),
     vision: String(enterprise.vision ?? ''),
+    servicesTitle: String(enterprise.servicesTitle ?? ''),
     services: services.map((entry) => {
       const service = entry as Record<string, unknown>
       return {
@@ -255,6 +283,26 @@ export function sliceAboutBlock(src: string) {
   return undefined
 }
 
+function quotedAttr(key: string, value: string) {
+  const trimmed = value.trim()
+  if (!trimmed) {
+    return ''
+  }
+  return `${key}="${trimmed.replaceAll('"', '\\"')}"`
+}
+
+function aboutOpening(content: AboutContent) {
+  const attrs = [
+    ':experiences="experiences"',
+    quotedAttr('skills-title', content.skillsTitle),
+    quotedAttr('stack-title', content.stackTitle),
+    quotedAttr('passions-title', content.passionsTitle),
+    quotedAttr('enterprise-title', content.enterpriseTitle),
+    quotedAttr('experiences-title', content.experiencesTitle),
+  ].filter(Boolean)
+  return `::About{${attrs.join(' ')}}`
+}
+
 export function writeAboutBlock(content: AboutContent) {
   const skills = content.skills.map(group => block('skill-group', {
     category: group.category,
@@ -281,7 +329,7 @@ export function writeAboutBlock(content: AboutContent) {
   }, service.description)).join('\n\n')
 
   return [
-    '::About{:experiences="experiences"}',
+    aboutOpening(content),
     '#identity',
     `# ${content.title}`,
     '',
@@ -297,11 +345,11 @@ export function writeAboutBlock(content: AboutContent) {
     passions,
     '',
     '#enterprise',
-    block('enterprise-mission', {}, content.mission),
+    block('enterprise-mission', { title: content.missionTitle }, content.mission),
     '',
-    block('enterprise-vision', {}, content.vision),
+    block('enterprise-vision', { title: content.visionTitle }, content.vision),
     '',
-    block('enterprise-services', {}),
+    block('enterprise-services', { title: content.servicesTitle }),
     '',
     services,
     '::',

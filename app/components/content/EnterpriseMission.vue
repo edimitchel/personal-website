@@ -1,7 +1,7 @@
 <template>
   <div>
     <h4 class="m-0 mb-2 text-2xl font-semibold">
-      {{ text('about.mission') }}
+      {{ title || text('about.mission') }}
     </h4>
     <div class="text-tone-600 m-0 leading-relaxed text-balance">
       <slot />
@@ -10,6 +10,10 @@
 </template>
 
 <script setup lang="ts">
+defineProps<{
+  title?: string
+}>()
+
 const { text } = useContentText()
 </script>
 

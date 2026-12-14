@@ -19,7 +19,7 @@
 
     <section class="skills-section my-15">
       <h2 class="text-2xl font-bold my-4 text-center text-ink">
-        {{ text('skills_n_expertise') }}
+        {{ skillsTitle || text('skills_n_expertise') }}
       </h2>
       <div class="grid min-w-0 grid-cols-1 @md:grid-cols-2 @lg:grid-cols-2 gap-6">
         <template v-if="$slots.skills">
@@ -58,7 +58,7 @@
 
     <section class="tech-stack-section mb-12">
       <h2 class="text-2xl font-bold my-8 text-center text-ink">
-        {{ text('tech_stack') }}
+        {{ stackTitle || text('tech_stack') }}
       </h2>
       <div class="grid min-w-0 grid-cols-1 gap-4">
         <slot name="stack">
@@ -98,7 +98,7 @@
 
     <section class="passions-section mb-12">
       <h2 class="text-2xl font-bold my-8 text-center text-ink">
-        {{ text('passions') }}
+        {{ passionsTitle || text('passions') }}
       </h2>
       <div class="grid grid-cols-1 gap-4 @lg:grid-cols-2">
         <slot name="passions">
@@ -122,13 +122,16 @@
       </div>
     </section>
 
-    <ProjectSlider :items="experienceItems" />
+    <ProjectSlider
+      :items="experienceItems"
+      :title="experiencesTitle"
+    />
 
     <section
       class="enterprise-section border-y-[5px] border-tone py-4 rounded-[5px] bg-tone-100 p-2"
     >
       <h2 class="text-2xl font-bold my-2 text-center text-ink">
-        {{ text('enterprise_purposes') }}
+        {{ enterpriseTitle || text('enterprise_purposes') }}
       </h2>
       <div class="flex flex-col p-2 gap-6 text-balance">
         <slot name="enterprise">
@@ -244,9 +247,20 @@ interface ProfileData {
   experiences?: Experience[]
 }
 
-const props = withDefaults(defineProps<Partial<ProfileData>>(), {
+const props = withDefaults(defineProps<Partial<ProfileData> & {
+  skillsTitle?: string
+  stackTitle?: string
+  passionsTitle?: string
+  enterpriseTitle?: string
+  experiencesTitle?: string
+}>(), {
   title: '',
   description: '',
+  skillsTitle: '',
+  stackTitle: '',
+  passionsTitle: '',
+  enterpriseTitle: '',
+  experiencesTitle: '',
   skills: () => [],
   techStack: () => [],
   passions: () => [],

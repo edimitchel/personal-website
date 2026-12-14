@@ -4,7 +4,7 @@
     class="py-4"
   >
     <h2 class="text-2xl font-bold m-0 mb-3 text-center text-ink">
-      {{ text('experiences') }}
+      {{ title || text('experiences') }}
     </h2>
     <Carousel :items="slides">
       <template #default="{ item }">
@@ -72,6 +72,7 @@ export interface ProjectSlide {
 
 const props = defineProps<{
   items?: ProjectSlide[]
+  title?: string
 }>()
 
 const { locale } = useI18n()
