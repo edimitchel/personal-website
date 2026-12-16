@@ -9,6 +9,9 @@ on:
       - 'server/**'
       - 'public/**'
       - 'scripts/**'
+      - 'shared/**'
+      - 'modules/**'
+      - 'i18n/**'
       - 'transformers/**'
       - 'locales/**'
       - 'content.config.ts'
@@ -17,13 +20,67 @@ on:
       - 'pnpm-lock.yaml'
       - '.github/workflows/build-deploy.yml'
       - 'wrangler.jsonc'
+      - 'tests/**'
+      - 'vitest.config.ts'
+      - 'eslint.config.mjs'
   pull_request:
     branches: ['main']
     types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: pnpm test:run
+
   build-deploy:
+    needs: [lint, test]
     runs-on: ubuntu-latest
     environment: Cloudflare
 
@@ -45,7 +102,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: 'pnpm'
 
       - name: Get pnpm store directory
@@ -86,6 +143,7 @@ jobs:
 
       # Deploy preview — pull requests. wrangler deploy follows the generated
       # config, so this publishes website-preview, not website.
+      # Skip migrations when the build produced none, so a preview is not blocked.
       - name: Deploy to Cloudflare Workers (preview)
         if: github.event_name == 'pull_request'
         run: |
@@ -100,7 +158,19 @@ jobs:
       # Deploy production — main branch only
       - name: Deploy to Cloudflare Workers (production)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: pnpm exec wrangler deploy
+        run: |
+          if compgen -G ".output/server/db/migrations/sqlite/*.sql" > /dev/null; then
+            pnpm exec wrangler d1 migrations apply DB --remote --config .output/server/wrangler.json
+          fi
+          pnpm exec wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Final status
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "Deployment completed."
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "PR validation completed. Preview worker website-preview."
+          fi

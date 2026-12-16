@@ -1,6 +1,8 @@
-import { existsSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { prerenderPublicBody } from '../../shared/site/prerender-public'
 import {
   cachedHtmlReferencesValid,
   extractNuxtAssetReferences,
@@ -13,7 +15,6 @@ import {
 } from '../../scripts/incremental-prerender-lib'
 
 const contentRoot = join(process.cwd(), 'content')
-const publicDir = join(process.cwd(), '.output/public')
 
 describe('incremental prerender helpers', () => {
   it('maps article routes to locale-specific markdown files', () => {
@@ -91,21 +92,50 @@ describe('shouldFullPrerender', () => {
   })
 })
 
-describe('cachedHtmlReferencesValid', () => {
-  it('accepts cached html when referenced /_nuxt files exist', () => {
-    const indexHtml = join(publicDir, 'index.html')
-    if (!existsSync(indexHtml)) {
-      return
-    }
+describe('prerender public responses', () => {
+  it('answers the session and preview calls without an auth secret', () => {
+    expect(prerenderPublicBody('/api/auth/get-session')).toEqual({ session: null, user: null })
+    expect(prerenderPublicBody('/api/auth/get-session?foo=1')).toEqual({ session: null, user: null })
+    expect(prerenderPublicBody('/api/preview')).toEqual({ admin: false, enabled: false })
+    expect(prerenderPublicBody('/articles/foo')).toBeUndefined()
+  })
+})
 
-    expect(cachedHtmlReferencesValid(['index.html'], publicDir, publicDir)).toBe(true)
+describe('cachedHtmlReferencesValid', () => {
+  function fixture() {
+    const root = mkdtempSync(join(tmpdir(), 'prerender-'))
+    const cache = join(root, 'cache')
+    const output = join(root, 'public')
+    mkdirSync(cache, { recursive: true })
+    mkdirSync(join(output, '_nuxt'), { recursive: true })
+    return {
+      root,
+      cache,
+      output,
+      cleanup: () => rmSync(root, { recursive: true, force: true }),
+    }
+  }
+
+  it('accepts cached html when referenced /_nuxt files exist', () => {
+    const dir = fixture()
+    try {
+      writeFileSync(join(dir.cache, 'index.html'), '<script src="/_nuxt/app.js"></script>')
+      writeFileSync(join(dir.output, '_nuxt', 'app.js'), '')
+      expect(cachedHtmlReferencesValid(['index.html'], dir.output, dir.cache)).toBe(true)
+    }
+    finally {
+      dir.cleanup()
+    }
   })
 
   it('rejects html that references missing /_nuxt files', () => {
-    expect(cachedHtmlReferencesValid(
-      ['missing.html'],
-      publicDir,
-      join(process.cwd(), 'tests/fixtures'),
-    )).toBe(false)
+    const dir = fixture()
+    try {
+      writeFileSync(join(dir.cache, 'index.html'), '<script src="/_nuxt/missing.js"></script>')
+      expect(cachedHtmlReferencesValid(['index.html'], dir.output, dir.cache)).toBe(false)
+    }
+    finally {
+      dir.cleanup()
+    }
   })
 })

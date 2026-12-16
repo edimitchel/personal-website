@@ -3,9 +3,6 @@
   "name": "website",
   "main": "./.output/server/index.mjs",
   "compatibility_date": "2026-06-25",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
   "assets": {
     "directory": "./.output/public/",
     "binding": "ASSETS"
@@ -38,6 +35,10 @@
   "env": {
     "preview": {
       "name": "website-preview",
+      "vars": {
+        "NUXT_PUBLIC_SITE_URL": "https://website-preview.edimitchel.workers.dev",
+        "URL": "https://website-preview.edimitchel.workers.dev"
+      },
       "r2_buckets": [
         {
           "binding": "BLOB",

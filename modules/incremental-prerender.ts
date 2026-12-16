@@ -8,7 +8,6 @@ import {
   restoreNuxtAssets,
   saveNuxtAssets,
   savePrerenderedRoutes,
-  shouldRestoreNuxtAssets,
   type PrerenderPlan,
 } from '../scripts/incremental-prerender-lib'
 
@@ -21,6 +20,20 @@ export default defineNuxtModule({
     const publicDir = () => join(nuxt.options.rootDir, '.output/public')
 
     nuxt.hook('nitro:init', (nitro) => {
+      // The prerenderer is a second Nitro that inherits the built server and
+      // runs its modules again. MCP then sees its own /mcp handler and stops the build.
+      nitro.hooks.hook('prerender:config', (config) => {
+        if (!Array.isArray(config.modules)) {
+          return
+        }
+        config.modules = config.modules.filter((entry) => {
+          if (!entry || typeof entry !== 'object' || !('name' in entry)) {
+            return true
+          }
+          return !String(entry.name).startsWith('mcp:')
+        })
+      })
+
       nitro.hooks.hook('prerender:routes', (routes) => {
         const outputDir = publicDir()
         let plan = createPrerenderPlan({ publicDir: outputDir })

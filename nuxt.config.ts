@@ -1,4 +1,9 @@
 import { collectPrerenderRoutes } from './scripts/collect-prerender-routes'
+import { writeLocalImageManifest } from './scripts/local-image-manifest'
+import { writePublishedContent } from './scripts/published-content'
+
+writeLocalImageManifest()
+writePublishedContent()
 
 export default defineNuxtConfig({
 
@@ -7,6 +12,8 @@ export default defineNuxtConfig({
   modules: [
     './modules/incremental-prerender',
     '@nuxthub/core',
+    '@nuxtjs/better-auth',
+    '@nuxtjs/mcp-toolkit',
     '@nuxt/eslint',
     '@nuxt/content',
     '@nuxt/image',
@@ -50,26 +57,6 @@ export default defineNuxtConfig({
     disableTransition: false,
   },
 
-  ui: {
-    prose: true,
-  },
-
-  icon: {
-    serverBundle: {
-      collections: ['mdi', 'logos', 'heroicons', 'line-md', 'ic', 'skill-icons', 'unjs', 'svg-spinners', 'noto-v1'],
-    },
-  },
-
-  mdc: {
-    highlight: {
-      theme: {
-        default: 'github-light',
-        light: 'github-light',
-        dark: 'github-dark',
-      },
-    },
-  },
-
   content: {
     experimental: { nativeSqlite: true },
     preview: {
@@ -85,6 +72,55 @@ export default defineNuxtConfig({
       transformers: ['~~/transformers/article-metadata'],
     },
   },
+
+  mdc: {
+    highlight: {
+      theme: {
+        default: 'github-light',
+        light: 'github-light',
+        dark: 'github-dark',
+      },
+    },
+  },
+
+  ui: {
+    prose: true,
+  },
+
+  runtimeConfig: {
+    githubToken: '',
+    adminEmail: '',
+    adminBootstrapToken: '',
+    authTrustedOrigins: '',
+    githubOauth: {
+      clientId: '',
+      clientSecret: '',
+    },
+    github: {
+      owner: 'edimitchel',
+      repo: 'personal-website',
+      branch: 'content/admin',
+    },
+    translation: {
+      provider: 'xai',
+      baseURL: '',
+      model: '',
+      apiKey: '',
+    },
+  },
+
+  routeRules: {
+    '/admin/login': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'guest', redirectTo: '/admin' } },
+    '/admin': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
+    '/admin/**': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
+    '/en/admin/login': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'guest', redirectTo: '/admin' } },
+    '/en/admin': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
+    '/en/admin/**': { headers: { 'x-robots-tag': 'noindex, nofollow' }, auth: { only: 'user', redirectTo: '/admin/login' } },
+    '/mcp': { headers: { 'x-robots-tag': 'noindex, nofollow' } },
+    '/mcp/**': { headers: { 'x-robots-tag': 'noindex, nofollow' } },
+    '/.well-known/oauth-protected-resource/**': { headers: { 'x-robots-tag': 'noindex, nofollow' } },
+    '/.well-known/oauth-authorization-server/**': { headers: { 'x-robots-tag': 'noindex, nofollow' } },
+  },
   experimental: {
     defaults: {
       nuxtLink: {
@@ -98,6 +134,18 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: 'cloudflare_module',
+    // Nitro 3's miniflare dev runner evaluates dependencies inside workerd, which
+    // rejects this app (libSQL file URLs, CJS, top-level crypto). Production stays
+    // on the Cloudflare preset. Local dev uses the Node runner.
+    devServer: {
+      runner: 'node-worker',
+    },
+    devStorage: {
+      cache: {
+        driver: 'fs-lite',
+        base: '.data/cache',
+      },
+    },
     cloudflare: {
       deployConfig: true,
       nodeCompat: true,
@@ -106,7 +154,7 @@ export default defineNuxtConfig({
       routes: collectPrerenderRoutes(),
       crawlLinks: false,
       failOnError: process.env.NUXT_PRERENDER_FAIL_ON_ERROR === 'true',
-      ignore: ['/_og/**'],
+      ignore: ['/_og/**', '/admin', '/admin/**', '/en/admin', '/en/admin/**', '/mcp', '/mcp/**'],
     },
   },
 
@@ -121,7 +169,36 @@ export default defineNuxtConfig({
     optimizeDeps: {
       include: [
         '@unhead/schema-org/vue',
+        '@nuxt/ui > prosemirror-state',
+        '@nuxt/ui > prosemirror-transform',
+        '@nuxt/ui > prosemirror-model',
+        '@nuxt/ui > prosemirror-view',
+        '@nuxt/ui > prosemirror-gapcursor',
       ],
+    },
+  },
+
+  hooks: {
+    'ready'(nuxt) {
+      nuxt.hook('app:resolve', (app) => {
+        if (!nuxt.options.test) {
+          return
+        }
+        // The test runner does not start a server. The client session plugin
+        // would call /api/auth/get-session and log ECONNREFUSED.
+        app.plugins = app.plugins.filter(plugin => !plugin.src.includes('/session.client'))
+      })
+    },
+  },
+
+  auth: {
+    hubSecondaryStorage: false,
+    preserveRedirect: true,
+    redirects: {
+      login: '/admin/login',
+      guest: '/',
+      authenticated: '/admin',
+      logout: '/admin/login',
     },
   },
 
@@ -151,6 +228,17 @@ export default defineNuxtConfig({
       useCookie: true,
       cookieKey: 'i18n_redirected',
     },
+  },
+
+  icon: {
+    serverBundle: {
+      collections: ['mdi', 'logos', 'heroicons', 'lucide', 'line-md', 'ic', 'skill-icons', 'unjs', 'svg-spinners', 'noto-v1'],
+    },
+  },
+
+  mcp: {
+    name: 'Michel Edighoffer',
+    version: '1.0.0',
   },
 
   ogImage: {

@@ -22,7 +22,7 @@
     </div>
     <span
       v-if="hiddenMoreThan && technologies.length > hiddenMoreThan"
-      class="tech-stack__more hidden md:block absolute right-0 bottom-0 px-2 py-1 text-xs text-tone-800 pointer-events-none"
+      class="tech-stack__more hidden @md:block absolute right-0 bottom-0 px-2 py-1 text-xs text-tone-800 pointer-events-none"
     >
       +{{ technologies.length - hiddenMoreThan }}
     </span>
@@ -39,7 +39,7 @@ defineProps<Props>()
 </script>
 
 <style scoped>
-@media (min-width: 768px) {
+@container (min-width: 768px) {
   .tech-stack--collapsible .tech-stack__tags {
     max-height: 1.75rem;
     overflow: hidden;

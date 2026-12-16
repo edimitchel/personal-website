@@ -1,0 +1,21 @@
+diff --git a/dist/runtime/index.mjs b/dist/runtime/index.mjs
+index ff7c8b8757d0574ebe9d029329c90caef52540ff..c198cf89966bf620f3fa0d2574a332ae64495692 100644
+--- a/dist/runtime/index.mjs
++++ b/dist/runtime/index.mjs
+@@ -28,7 +28,7 @@ async function forget(storage, taskId) {
+ 	await storage.removeItem(taskId);
+ }
+ var TaskRecord = class {
+-	taskId = crypto.randomUUID();
++	taskId;
+ 	createdAt = Date.now();
+ 	lastUpdatedAt = this.createdAt;
+ 	status = "working";
+@@ -46,6 +46,7 @@ var TaskRecord = class {
+ 	saved = Promise.resolve();
+ 	storage;
+ 	constructor(spec, options, owner) {
++		this.taskId = crypto.randomUUID();
+ 		this.ttlMs = spec.ttlMs === void 0 ? options.ttlMs : spec.ttlMs;
+ 		this.pollIntervalMs = spec.pollIntervalMs ?? options.pollIntervalMs;
+ 		if (spec.statusMessage !== void 0) this.statusMessage = spec.statusMessage;

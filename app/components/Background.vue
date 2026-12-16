@@ -1,6 +1,7 @@
 <template>
-  <div class="background-container"></div>
+  <div class="background-container" />
 </template>
+
 <style scoped>
 @reference "../assets/css/main.css";
 

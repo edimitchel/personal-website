@@ -1,20 +1,39 @@
 <template>
-  <NuxtLinkLocale class="post prose" :class :to="`/articles/${props.to}`">
+  <NuxtLinkLocale
+    class="post prose"
+    :class="props.class"
+    :to="`/articles/${props.to}`"
+  >
     <header class="post__header">
-      <small v-if="post.created" class="post__date" :title="formatDate(post.created, true)">
+      <small
+        v-if="post.created"
+        class="post__date"
+        :title="formatDate(post.created, true)"
+      >
         {{ formatDate(post.created) }}
       </small>
-      <div class="post__tags">
-        <small class="post__tag" v-if="post.categories" v-for="category of post.categories">{{ category }}</small>
+      <div
+        v-if="post.categories"
+        class="post__tags"
+      >
+        <small
+          v-for="category of post.categories"
+          :key="category"
+          class="post__tag"
+        >{{ category }}</small>
       </div>
     </header>
-    <h2 class="post__title" v-html="post.title" />
-    <p class="post__description" v-html="post.description" />
+    <h2 class="post__title">
+      {{ post.title }}
+    </h2>
+    <p class="post__description">
+      {{ post.description }}
+    </p>
   </NuxtLinkLocale>
 </template>
 
 <script setup lang="ts">
-import type { ArticlesCollectionItem } from '@nuxt/content';
+import type { ArticlesCollectionItem } from '@nuxt/content'
 
 const { locale } = useI18n()
 
@@ -23,11 +42,13 @@ const props = defineProps<{ post: ArticlesCollectionItem, to: string, class?: st
 function formatDate(date: string, simple = false) {
   return Intl.DateTimeFormat(
     locale.value,
-    simple ? undefined : {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    }).format(new Date(date))
+    simple
+      ? undefined
+      : {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+        }).format(new Date(date))
 }
 </script>
 

@@ -1,12 +1,9 @@
 <template>
   <article>
     <main>
-      <template v-if="content">
-        <ProjectHeader :project="content" />
-        <ContentRenderer
-          :value="content"
-          class="prose text-ink"
-        />
+      <template v-if="shown">
+        <ProjectHeader :project="shown" />
+        <SiteDraftBody :value="content" />
         <SiblingNavigation
           v-if="siblings"
           :siblings="siblings"
@@ -44,11 +41,23 @@ import { transformProject } from '~/utils/transformProject'
 const { t } = useI18n()
 const route = useRoute()
 const { locale } = useI18n()
+const nuxtApp = useNuxtApp()
 
 const { content, isTranslated } = await useTranslatedContent(
   `project-${route.params.slug}`,
   queryCollection('projects').where('stem', 'LIKE', '%/' + route.params.slug + '%'),
 )
+const { active, frontmatter } = await useSitePreview()
+const shown = computed(() => {
+  if (active.value && frontmatter.value) {
+    return { ...(content ?? {}), ...frontmatter.value } as NonNullable<typeof content>
+  }
+  return content
+})
+
+if (content?.stem) {
+  await nuxtApp.runWithContext(() => useContentHreflang('projects', content.stem))
+}
 
 const { data: siblings } = content
   ? await useAsyncData(
@@ -57,7 +66,6 @@ const { data: siblings } = content
         queryCollectionItemSurroundings('projects', content.path, {
           fields: ['slug', 'title', 'stem'],
         })
-          .where('lang', '=', locale.value)
           .order('completedAt', 'DESC'),
       {
         transform: siblings => siblings.map(sibling => sibling ? transformProject(sibling) : null),
@@ -73,24 +81,33 @@ if (content) {
   if (content.image) {
     store.headerImage = { src: content.image, title: content.title }
   }
-  useHead({
-    title: 'Michel Edighoffer / ' + content?.title,
-    meta: [
-      {
-        name: 'description',
-        content: t('project.description', { organization: content?.organization, description: content?.description }),
-      },
-      {
-        property: 'og:title',
-        content: `${content?.title}`,
-      },
-      {
-        property: 'og:description',
-        content: t('project.description', { organization: content?.organization, description: content?.description }),
-      },
-    ],
-  })
 }
+watch(shown, (value) => {
+  if (!active.value || !value?.title) {
+    return
+  }
+  store.title = value.title
+  if (value.image) {
+    store.headerImage = { src: value.image, title: value.title }
+  }
+})
+useHead({
+  title: 'Michel Edighoffer / ' + content?.title,
+  meta: [
+    {
+      name: 'description',
+      content: t('project.description', { organization: content?.organization, description: content?.description }),
+    },
+    {
+      property: 'og:title',
+      content: `${content?.title}`,
+    },
+    {
+      property: 'og:description',
+      content: t('project.description', { organization: content?.organization, description: content?.description }),
+    },
+  ],
+})
 
 store.notTranslated = !isTranslated
 
@@ -103,5 +120,5 @@ defineOgImage('Page', {
   ...(content?.image ? { image: content.image } : {}),
 })
 
-defineContentOgImage(content?.ogImage)
+defineContentOgImageFrom(content)
 </script>

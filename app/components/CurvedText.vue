@@ -1,29 +1,72 @@
 <template>
   <div :class="{ alone, [`level-${titleLevel}`]: true }">
-    <svg :width="width" fill="none" :viewBox="`0 0 ${width} 100`">
-      <path id="curve" :d="path" />
+    <svg
+      :width="width"
+      fill="none"
+      :viewBox="`0 0 ${width} 100`"
+    >
+      <path
+        id="curve"
+        :d="path"
+      />
       <defs>
-        <radialGradient id="gradient" cx="50%" cy="90%" r="100%">
-          <stop stop-color="white" offset="0%" />
-          <stop stop-color="black" offset="95%" />
+        <radialGradient
+          id="gradient"
+          cx="50%"
+          cy="90%"
+          r="100%"
+        >
+          <stop
+            stop-color="white"
+            offset="0%"
+          />
+          <stop
+            stop-color="black"
+            offset="95%"
+          />
         </radialGradient>
         <mask id="mask">
-          <rect x="0" y="10" width="100%" height="100%" fill="url(#gradient)" />
+          <rect
+            x="0"
+            y="10"
+            width="100%"
+            height="100%"
+            fill="url(#gradient)"
+          />
         </mask>
       </defs>
-      <text text-anchor="middle" :class="{ 'tracking-wide': alone, 'text-3xl': alone }" mask="url(#mask)">
-        <textPath ref="textPathRef" xlink:href="#curve" startOffset="50%" :fill="color">
+      <text
+        text-anchor="middle"
+        :class="{ 'tracking-wide': alone, 'text-3xl': alone }"
+        mask="url(#mask)"
+      >
+        <textPath
+          ref="textPathRef"
+          xlink:href="#curve"
+          startOffset="50%"
+          :fill="color"
+        >
           {{ text }}
-          <animate v-if="marqueeAnimation" attributeName="startOffset" :values="startOffsetValues" :dur="duration + 's'"
-            repeatCount="indefinite" />
+          <animate
+            v-if="marqueeAnimation"
+            attributeName="startOffset"
+            :values="startOffsetValues"
+            :dur="duration + 's'"
+            repeatCount="indefinite"
+          />
         </textPath>
       </text>
     </svg>
-    <component :is="'h' + titleLevel" :aria-label="text" class="sr-only">
+    <component
+      :is="'h' + titleLevel"
+      :aria-label="text"
+      class="sr-only"
+    >
       {{ text }}
     </component>
   </div>
 </template>
+
 <script setup lang="ts">
 const {
   color = 'black',
@@ -69,13 +112,14 @@ const recalculateActualTextWidth = () => {
       try {
         const bbox = textPathRef.value.getBBox()
         actualTextWidth.value = bbox.width
-      } catch (e) {
+      }
+      catch {
         // Fallback to estimation if getBBox fails
         actualTextWidth.value = text.length * 0.6 * 16
       }
     }
   })
-};
+}
 
 watch(() => text, () => {
   recalculateActualTextWidth()
@@ -101,7 +145,7 @@ const startOffsetValues = computed(() => {
 
   const center = 50
   const right = center + moveRange // Allow going beyond visible area
-  const left = center - moveRange   // Allow going beyond visible area on left
+  const left = center - moveRange // Allow going beyond visible area on left
 
   return `${right}%; ${center}%; ${left}%; ${center}%; ${right}%`
 })
@@ -110,6 +154,7 @@ const path = computed(() => {
   return `M 0 0 Q ${width / 2} 150 ${width} 0`
 })
 </script>
+
 <style scoped>
 @reference "../assets/css/main.css";
 
