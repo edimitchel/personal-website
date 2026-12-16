@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from 'zod4'
 import { defineMcpTool } from '@nuxtjs/mcp-toolkit/server'
 import { localeFromContentPath } from '~~/shared/admin/articles'
 import { listCollectionDocuments } from '../../utils/content-catalog'

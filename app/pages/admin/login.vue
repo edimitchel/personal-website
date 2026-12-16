@@ -65,7 +65,7 @@ import { safeRedirect } from '~~/shared/admin/redirect'
 
 definePageMeta({
   layout: 'admin',
-  auth: { only: 'guest', redirectTo: '/admin' },
+  middleware: 'admin-login',
 })
 defineI18nRoute(false)
 

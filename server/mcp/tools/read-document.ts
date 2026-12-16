@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from 'zod4'
 import { defineMcpTool } from '@nuxtjs/mcp-toolkit/server'
 import { readContentTarget } from '../../utils/admin-request'
 import { parseDraftFrontmatter, readDraft } from '../../utils/content-drafts'

@@ -4,8 +4,7 @@
   "main": "./.output/server/index.mjs",
   "compatibility_date": "2026-06-25",
   "compatibility_flags": [
-    "nodejs_compat",
-    "legacy_module_registry"
+    "nodejs_compat"
   ],
   "assets": {
     "directory": "./.output/public/",

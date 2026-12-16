@@ -1,0 +1,13 @@
+diff --git a/dist/_dev.mjs b/dist/_dev.mjs
+index 1cf06ebc247ba24e237d9e0952dea990870c43f9..83a4576a8854d2f86996a594ec5ed0b0675fe967 100644
+--- a/dist/_dev.mjs
++++ b/dist/_dev.mjs
+@@ -261,7 +261,7 @@ async function resolveMiniflareDeps(nitro) {
+ 		wrangler: inline && Object.keys(inline).length > 0 ? inline : Boolean(configPath),
+ 		wranglerConfigPath: configPath,
+ 		wranglerEnv: nitro.options.cloudflare?.wranglerEnv,
+-		compatibilityDate: "latest",
++		compatibilityDate: nitro.options.compatibilityDate || "2026-06-25",
+ 		miniflareOptions: { defaultPersistRoot: resolve(rootDir, ".wrangler/state/v3") },
+ 		crossws: {
+ 			bindingName: "$DurableObject",

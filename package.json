@@ -50,7 +50,8 @@
     "ogl": "^1.0.11",
     "pinia": "4.1.0",
     "satori": "^0.47.1",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "zod4": "npm:zod@4.6.7"
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
@@ -86,7 +87,9 @@
       "workerd"
     ],
     "patchedDependencies": {
-      "nitro-mcp-toolkit@1.0.0-beta.10": "patches/nitro-mcp-toolkit@1.0.0-beta.10.patch"
+      "nitro-mcp-toolkit@1.0.0-beta.10": "patches/nitro-mcp-toolkit@1.0.0-beta.10.patch",
+      "nitro@3.0.261211-rc": "patches/nitro@3.0.261211-rc.patch",
+      "unstorage@2.0.0-beta.0": "patches/unstorage@2.0.0-beta.0.patch"
     }
   }
 }

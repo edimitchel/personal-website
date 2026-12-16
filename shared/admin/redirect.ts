@@ -2,10 +2,10 @@ export function safeRedirect(value: unknown, fallback = '/admin') {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) {
     return fallback
   }
-  if (value.includes('\\') || value.includes('://')) {
+  const path = value.split(/[?#]/)[0] ?? ''
+  if (path.includes('\\') || path.includes('://')) {
     return fallback
   }
-  const path = value.split(/[?#]/)[0] ?? ''
   if (path === '/admin/login' || path === '/en/admin/login') {
     return fallback
   }

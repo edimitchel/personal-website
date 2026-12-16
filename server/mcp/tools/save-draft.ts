@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from 'zod4'
 import { defineMcpTool } from '@nuxtjs/mcp-toolkit/server'
 import { inspectHeading } from '~~/shared/admin/heading'
 import { readContentTarget } from '../../utils/admin-request'

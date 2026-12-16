@@ -193,6 +193,8 @@ describe('live preview routes', () => {
     expect(safeRedirect('https://example.test')).toBe('/admin')
     expect(safeRedirect('//example.test')).toBe('/admin')
     expect(safeRedirect('/admin/login')).toBe('/admin')
+    expect(safeRedirect('/mcp/oauth/authorize?redirect_uri=http://127.0.0.1:9/callback&code_challenge=abc')).toBe('/mcp/oauth/authorize?redirect_uri=http://127.0.0.1:9/callback&code_challenge=abc')
+    expect(safeRedirect('/http://example.test')).toBe('/admin')
     expect(withLiveReturn('/en/projects/logitud')).toBe('/en/projects/logitud?live=1')
     expect(withLiveReturn('/articles/note?x=1')).toBe('/articles/note?x=1&live=1')
   })

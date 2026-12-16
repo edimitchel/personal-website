@@ -134,6 +134,18 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: 'cloudflare_module',
+    // Nitro 3's miniflare dev runner evaluates dependencies inside workerd, which
+    // rejects this app (libSQL file URLs, CJS, top-level crypto). Production stays
+    // on the Cloudflare preset. Local dev uses the Node runner.
+    devServer: {
+      runner: 'node-worker',
+    },
+    devStorage: {
+      cache: {
+        driver: 'fs-lite',
+        base: '.data/cache',
+      },
+    },
     cloudflare: {
       deployConfig: true,
       nodeCompat: true,
